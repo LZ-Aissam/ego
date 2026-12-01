@@ -256,7 +256,10 @@ final class LoadPrescriber
         [, $min] = Cycle::WAVE[$week];
         $done = $sets->filter(fn (WorkoutSet $s) => $s->weight_kg + 0.001 >= $kg);
 
-        if ($done->contains(fn (WorkoutSet $s) => $s->reps < $min && $s->effort === Effort::LIMIT)) {
+        // Ratée : jugée sur la série de la vague seule (la première à la charge), pas sur les séries de suite qui la suivent
+        // au même lest (tractions : vague et suite souvent toutes deux à 0 kg).
+        $waveSet = $done->sortBy(['position', 'id'])->first();
+        if ($waveSet && $waveSet->reps < $min && $waveSet->effort === Effort::LIMIT) {
             $this->storeWaveBase($user, $line, $before * 0.95, $workout->finished_at);
 
             return \App\Support\SystemMessage::topDown($line->exercise->name, $this->waveLoad($user, $line->exercise, 'wave', $day));

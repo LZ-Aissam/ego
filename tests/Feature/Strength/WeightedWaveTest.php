@@ -77,3 +77,11 @@ it('ne juge pas la vague sur des tractions explosives faites un autre jour', fun
 
     expect((float) $this->user->exerciseMaxes()->where('exercise_id', $this->pullUp->id)->value('e1rm_kg'))->toBe(80.0);
 });
+
+it('ne lit pas une série de suite ratée comme la série de la vague quand les deux sont au même lest', function () {
+    $this->user->exerciseMaxes()->where('exercise_id', $this->pullUp->id)->update(['e1rm_kg' => 80]);  // vague et suite à 0 kg
+    $this->prescriber->progress($this->user, wavePullUp($this->user, '2026-10-26', [[0, 10], [0, 5], [0, 5], [0, 4, 'limit']]));
+
+    // Série de la vague : 70 × (1 + 10/30) = 93,3 → le max monte, il ne redescend pas de 5 %.
+    expect((float) $this->user->exerciseMaxes()->where('exercise_id', $this->pullUp->id)->value('e1rm_kg'))->toBe(93.3);
+});
