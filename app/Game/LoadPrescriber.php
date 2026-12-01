@@ -173,7 +173,9 @@ final class LoadPrescriber
     /** Vague 5/3/1 : part du max d'entraînement (90 % de la base) selon la semaine ; séries de suite à 93 %. */
     private function waveLoad(User $user, Exercise $exercise, string $intent, CarbonInterface $on, ?int $exceptWorkout = null): ?float
     {
-        if ($exercise->is_bodyweight) {
+        // Au poids du corps (tractions lestées) : la base est le max total, corps compris ; la charge est le lest.
+        $bodyweight = $this->waveBodyweight($user, $exercise);
+        if ($bodyweight === null) {
             return null;
         }
         $base = $this->waveBase($user, $exercise, $exceptWorkout);
@@ -181,8 +183,19 @@ final class LoadPrescriber
             return null;
         }
         $wave = max(2.5, floor($base * Cycle::TRAINING_MAX * Cycle::WAVE[Cycle::week($user, $on) ?? 1][0] / 2.5) * 2.5);
+        $load = $intent === 'wave' ? $wave : max(2.5, floor($wave * Cycle::BACKOFF_FACTOR / 2.5) * 2.5);
 
-        return $intent === 'wave' ? $wave : max(2.5, floor($wave * Cycle::BACKOFF_FACTOR / 2.5) * 2.5);
+        return $exercise->is_bodyweight ? max(0.0, floor(($load - $bodyweight) / 2.5) * 2.5) : $load;
+    }
+
+    /** Poids du corps compté dans la vague : 0 avec une barre, celui du joueur au poids du corps (null s'il est inconnu). */
+    private function waveBodyweight(User $user, Exercise $exercise): ?float
+    {
+        if (! $exercise->is_bodyweight) {
+            return 0.0;
+        }
+
+        return $user->weight_kg ? (float) $user->weight_kg : null;
     }
 
     /**
@@ -199,7 +212,7 @@ final class LoadPrescriber
             ->where('workouts.user_id', $user->id)->where('workout_sets.exercise_id', $exercise->id)
             ->when($exceptWorkout, fn ($q) => $q->where('workouts.id', '!=', $exceptWorkout))
             ->get(['workout_sets.weight_kg', 'workout_sets.reps']);
-        $base = max((float) $max?->e1rm_kg, $this->cappedE1rm($sets));
+        $base = max((float) $max?->e1rm_kg, $this->cappedE1rm($sets, $this->waveBodyweight($user, $exercise) ?? 0.0));
 
         return $base > 0 ? round($base, 1) : $this->bestE1rm($user, $exercise, 5);
     }
@@ -222,9 +235,9 @@ final class LoadPrescriber
     }
 
     /** Meilleur 1RM estimé (Epley) d'un groupe de séries, au plus 10 répétitions comptées. */
-    private function cappedE1rm(Collection $sets): float
+    private function cappedE1rm(Collection $sets, float $bodyweight = 0.0): float
     {
-        return (float) $sets->max(fn ($s) => $s->weight_kg * (1 + min($s->reps, self::WAVE_REPS_CAP) / 30));
+        return (float) $sets->max(fn ($s) => ($s->weight_kg + $bodyweight) * (1 + min($s->reps, self::WAVE_REPS_CAP) / 30));
     }
 
     /**
@@ -249,7 +262,7 @@ final class LoadPrescriber
             return \App\Support\SystemMessage::topDown($line->exercise->name, $this->waveLoad($user, $line->exercise, 'wave', $day));
         }
 
-        $base = max($before, $this->cappedE1rm($done));
+        $base = max($before, $this->cappedE1rm($done, $this->waveBodyweight($user, $line->exercise) ?? 0.0));
         $endOfWave = $week === 3 && $done->contains(fn (WorkoutSet $s) => $s->reps >= $min) && ! $this->waveDoneEarlier($user, $line, $kg, $min, $workout);
         if ($endOfWave) {
             $base += $this->step($line->exercise) / Cycle::TRAINING_MAX;
@@ -432,6 +445,10 @@ final class LoadPrescriber
         $todayIntents = $quest ? collect($quest->objectives)->groupBy('exercise_id')->map(fn (Collection $o) => $o->pluck('intent')->all()) : null;
 
         foreach ($lines->where('intent', 'wave')->keyBy('exercise_id') as $exerciseId => $wave) {
+            // Jour sans vague pour cet exercice (tractions explosives à 0 kg) : ses séries ne jugent pas la vague.
+            if ($todayIntents !== null && ! in_array('wave', $todayIntents[$exerciseId] ?? [], true)) {
+                continue;
+            }
             if (isset($bySets[$exerciseId]) && $note = $this->progressWave($user, $wave, $bySets[$exerciseId], $workout)) {
                 $notes[] = $note;
             }
