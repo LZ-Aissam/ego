@@ -118,3 +118,11 @@ jobs:
             storage/logs/*.log
             .env.example
             phpunit.xml
+
+      # Base à jour (migrations + catalogue d'exercices) sans passer par /systeme/maj à la main.
+      # Puppeteer installé à part, à côté du script : pas de « npm install --no-save » à la racine (voir backup.yml).
+      - run: npm install --prefix .github/scripts --no-save --no-package-lock puppeteer@23.11.1
+      - name: Mise à jour de la base
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: node .github/scripts/maj.mjs
