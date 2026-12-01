@@ -127,14 +127,17 @@ return [
         // une récupération active. Chaque mouvement de base n'est très lourd qu'une fois, jamais deux jours d'affilée.
         // Bras complets : biceps longue (curl incliné) et courte portion (curl concentré), triceps long (au-dessus de la tête)
         // et court (poulie, prise serrée), avant-bras (poignets, curl inversé), en 5 à 10 répétitions pour la force.
+        // Explosif en tête des jours lourds : l'explosivité se travaille frais, avant la série lourde.
         'w7_bench' => ['Couché · LOURD', [
+            ['horizontal_push', 'explosive', 4, 3, 3, 120, ['clap-push-up']],
             ['horizontal_push', 'wave', 1, 5, 5, 300, $bench],
             ['horizontal_push', 'backoff', 3, 5, 5, 180, ['@same']],
-            ['vertical_pull', 'max', 5, 3, 3, 180, ['pull-up', 'chin-up', 'inverted-row']],
+            ['vertical_pull', 'max', 5, 3, 3, 180, ['chin-up', 'pull-up', 'inverted-row']],
             ['biceps', null, 4, 5, 6, 120, ['barbell-curl', 'dumbbell-curl']],
             ['shoulder_iso', null, 3, 12, 15, 60, ['face-pull', 'rear-delt-fly']],
         ]],
         'w7_press' => ['Militaire · LOURD', [
+            ['vertical_push', 'explosive', 4, 3, 3, 150, ['push-press', 'dumbbell-shoulder-press', 'pike-push-up']],
             ['vertical_push', 'wave', 1, 5, 5, 300, $press],
             ['vertical_push', 'backoff', 3, 5, 5, 180, ['@same']],
             ['triceps', 'max', 4, 3, 5, 180, ['dips']],
@@ -142,9 +145,13 @@ return [
             ['shoulder_iso', null, 3, 10, 12, 60, ['lateral-raise', 'cable-lateral-raise']],
             ['forearms', null, 3, 10, 12, 60, ['wrist-curl']],
         ]],
+        // Tractions lestées en vague (max total corps + lest) ; l'explosif en supination, jamais le même exercice que la vague
+        // le même jour (des séries explosives à 0 kg seraient lues comme la série de la vague).
         'w7_back' => ['Dos · LOURD', [
+            ['vertical_pull', 'explosive', 3, 3, 3, 120, ['chin-up']],
+            ['vertical_pull', 'wave', 1, 5, 5, 300, ['pull-up', 'chin-up', 'inverted-row']],
+            ['vertical_pull', 'backoff', 3, 5, 5, 180, ['@same']],
             ['horizontal_pull', 'max', 5, 3, 5, 180, $row],
-            ['vertical_pull', 'max', 4, 3, 5, 180, ['chin-up', 'pull-up', 'inverted-row']],
             ['biceps', null, 3, 6, 8, 90, ['incline-dumbbell-curl', 'dumbbell-curl']],
             ['biceps', null, 3, 6, 8, 90, ['hammer-curl', 'dumbbell-curl']],
             ['shoulder_iso', null, 3, 12, 15, 60, ['rear-delt-fly', 'face-pull']],
@@ -171,6 +178,8 @@ return [
             ['forearms', null, 3, 12, 15, 60, ['wrist-curl']],
             ['forearms', null, 3, 12, 15, 60, ['wrist-extension']],
             ['forearms', null, 3, 10, 12, 60, ['reverse-curl', 'hammer-curl']],
+            // Grip lourd : les « répétitions » sont des secondes de marche.
+            ['forearms', null, 3, 20, 30, 90, ['farmer-walk']],
         ]],
         // Au poids du corps, ni poulie ni haltère : tirage léger, triceps et gainage.
         'recovery_bw' => ['Tirage léger & gainage · RÉCUP', [

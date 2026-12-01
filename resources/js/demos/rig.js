@@ -499,6 +499,21 @@ const FAMILIES = {
         },
     },
 
+    carry: {
+        segments: [['Pas en avant', 700], ['Appui', 200], ['Pas suivant', 700], ['Appui', 200]],
+        pose(t) {
+            // Marche du fermier : debout, bras tendus le long du corps, un haltère lourd à chaque main ; la jambe avance et recule.
+            const hip = [0, -76];
+            const shoulder = add(hip, L.torso, 90);
+            const ankle = [lerp(-14, 16, t), 0];
+            const a = fixedArm(shoulder, -92, -90);
+            return scene(
+                { foot: [[ankle[0] - 5, 0], [ankle[0] + 17, 0]], leg: leg(hip, ankle, 1), torso: [hip, shoulder], arm: a },
+                headOf(hip, shoulder), [dumbbell(a[2])],
+            );
+        },
+    },
+
     pushdown: {
         segments: [['Extension', 1000], ['Bras tendus', 400], ['Retour contrôlé', 2000], ['Départ', 400]],
         pose(t) {
@@ -750,6 +765,7 @@ export const DEMOS = {
     'overhead-cable-extension': ['overheadExt', 'cable'],
     'wrist-curl': ['wrist', 'flex'],
     'wrist-extension': ['wrist', 'ext'],
+    'farmer-walk': ['carry'],
     'triceps-pushdown': ['pushdown'],
     'overhead-dumbbell-extension': ['overheadExt'],
     'skull-crusher': ['skull'],
@@ -778,7 +794,7 @@ const GRIPS = {
     'push-up': 'wide', 'diamond-push-up': 'diamond',
     'barbell-curl': 'curl', 'dumbbell-curl': 'curl', 'cable-curl': 'curl', 'hammer-curl': 'neutral',
     'incline-dumbbell-curl': 'curl', 'concentration-curl': 'curl',
-    'reverse-curl': 'reverse', 'wrist-curl': 'curl', 'wrist-extension': 'reverse',
+    'reverse-curl': 'reverse', 'wrist-curl': 'curl', 'wrist-extension': 'reverse', 'farmer-walk': 'neutral',
     'dumbbell-shoulder-press': 'pronation', 'arnold-press': 'arnold',
 };
 

@@ -31,8 +31,8 @@ final class PowerProgram
             $previous = null;
 
             foreach ($lines as [$slot, $intent, $sets, $min, $max, $rest, $preferred]) {
-                // Sans ceinture de lest, force max et série record sur une charge réglable : tirage vertical au lieu des tractions lestées.
-                $loadable = ($params['no_belt'] ?? false) && in_array($intent, ['max', 'top'], true);
+                // Sans ceinture de lest, force max, série record et vague sur une charge réglable : tirage vertical au lieu des tractions lestées.
+                $loadable = ($params['no_belt'] ?? false) && in_array($intent, ['max', 'top', 'wave'], true);
                 $pick = $preferred === ['@same'] ? $previous : $this->pick($slot, $intent, $preferred, $params['equipment'], $exercises, $used, $loadable);
                 // Ligne sans exercice : la suivante « @same » ne doit pas reprendre celui d'une ligne plus haut.
                 $previous = $pick;
@@ -45,8 +45,8 @@ final class PowerProgram
                 if ($intent === 'top' && ($params['level'] === 'beginner' || $pick->is_bodyweight)) {
                     continue;
                 }
-                // Séries de suite : sans charge à alléger, la série de la vague en répétitions suffit.
-                if ($intent === 'backoff' && $pick->is_bodyweight) {
+                // Séries de suite : sans lest possible (hors salle), la série de la vague en répétitions suffit.
+                if ($intent === 'backoff' && $pick->is_bodyweight && $params['equipment'] !== 'gym') {
                     continue;
                 }
                 $item = $this->adapt(['exercise_id' => $pick->id, 'slot' => $slot, 'intent' => $intent, 'sets' => $sets, 'reps_min' => $min, 'reps_max' => $max, 'rest_seconds' => $rest], $pick, $params['level'], $params['equipment']);
@@ -92,6 +92,11 @@ final class PowerProgram
                 'backoff', 'volume' => [...$item, 'intent' => 'mass'],
                 default => $item,
             };
+        }
+
+        // Vague au poids du corps sans ceinture de lest ni salle : séries en répétitions.
+        if ($equipment !== 'gym' && $exercise->is_bodyweight && in_array($item['intent'], ['wave', 'backoff'], true)) {
+            $item = [...$item, 'intent' => 'mass', 'reps_min' => 5, 'reps_max' => 8];
         }
 
         // Un débutant apprend le geste lourd en 4 à 6 répétitions avant de viser 87,5 %.

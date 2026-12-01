@@ -51,7 +51,7 @@ describe('animation continue partout où elle montre le geste', () => {
         const slugs = [...catalog.matchAll(/^\s*\['([a-z0-9-]+)',/gm)].map((m) => m[1]);
         const without = slugs.filter((slug) => demoSource(slug).kind !== 'motion').sort();
 
-        expect(without).toEqual(['cable-crunch', 'crunch', 'hanging-leg-raise', 'nordic-curl', 'sissy-squat', 'wrist-curl', 'wrist-extension']);
+        expect(without).toEqual(['cable-crunch', 'crunch', 'farmer-walk', 'hanging-leg-raise', 'nordic-curl', 'sissy-squat', 'wrist-curl', 'wrist-extension']);
     });
 
     it('explique la différence quand l\'animation est une variante', () => {
