@@ -58,6 +58,7 @@ it('relit la dernière note et la douleur récente à la séance suivante, la do
 });
 
 it('donne à la séance de quête le record à battre de la série 5+ et des remplaçants du même emplacement', function () {
+    $this->travelTo(Carbon::parse('2026-11-14 09:00'));                         // programme créé avant la séance, quelle que soit la date réelle
     $this->user->forceFill(['calibrated_at' => now(), 'power_factor' => 1.0])->save();
     $this->user->exerciseMaxes()->create(['exercise_id' => $this->bench->id, 'e1rm_kg' => 90.0, 'source' => 'wave', 'measured_at' => now()]);
     app(ProgramBuilder::class)->build($this->user, ['level' => 'advanced', 'goal' => 'pure', 'weekdays' => [1, 2, 3, 4, 5, 6, 7], 'equipment' => 'gym', 'upper_only' => true]);
