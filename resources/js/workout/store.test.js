@@ -61,6 +61,26 @@ describe('séance', () => {
         expect(s.exercises[2].target).toBeNull();
     });
 
+    it('double progression : propose une répétition de plus que la dernière fois à la même charge', () => {
+        // Élévations latérales 10-12 à 7 kg, 10 la dernière fois : proposer 10 bloquait la hausse de charge pour toujours.
+        const raise = { id: 39, name: 'Élévations latérales', isBodyweight: false, intent: null };
+        const target = { sets: 3, repsMin: 10, repsMax: 12 };
+        let s = addExercise(newWorkout('id', 't'), raise, { lastTime: [{ weightKg: 7, reps: 10 }], prescribedKg: 7, restSeconds: 60, target });
+        expect(s.exercises[0].draft).toEqual({ weightKg: 7, reps: 11 });
+
+        s = addExercise(s, raise, { lastTime: [{ weightKg: 7, reps: 12 }], prescribedKg: 7, restSeconds: 60, target });
+        expect(s.exercises[1].draft.reps).toBe(12);                                 // jamais au-delà du haut de la plage
+
+        s = addExercise(s, raise, { lastTime: [{ weightKg: 7, reps: 12 }], prescribedKg: 8, restSeconds: 60, target });
+        expect(s.exercises[2].draft.reps).toBe(10);                                 // charge montée : on repart du bas
+
+        s = addExercise(s, { ...raise, intent: 'mass' }, { lastTime: [{ weightKg: 7, reps: 10 }], prescribedKg: 7, restSeconds: 60, target });
+        expect(s.exercises[3].draft.reps).toBe(11);
+
+        s = addExercise(s, { ...bench, intent: 'max' }, { lastTime: [{ weightKg: 80, reps: 3 }], prescribedKg: 80, restSeconds: 180, target: { sets: 5, repsMin: 3, repsMax: 5 } });
+        expect(s.exercises[4].draft.reps).toBe(3);                                  // force max : inchangé
+    });
+
     it('ramène les répétitions de la dernière fois dans la plage visée', () => {
         // Échauffement du calibrage à 8 répétitions : la force max en 2-3 ne doit pas proposer 8.
         let s = addExercise(newWorkout('id', 't'), bench, { lastTime: [{ weightKg: 35, reps: 8 }], restSeconds: 240, target: { sets: 4, repsMin: 2, repsMax: 3 } });
