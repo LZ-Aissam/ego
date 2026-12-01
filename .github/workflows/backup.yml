@@ -15,7 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save --no-package-lock puppeteer@23.11.1
+      # Installé à part, à côté du script : un « npm install --no-save » à la racine relit le package-lock du
+      # projet sans node_modules et plante (npm error Cannot read properties of null (reading 'edgesOut')).
+      - run: npm install --prefix .github/scripts --no-save --no-package-lock puppeteer@23.11.1
       - name: Export de la production
         env:
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
