@@ -23,15 +23,16 @@ it('construit la semaine de 7 jours : 3 jours lourds, volume, 2 jours de vitesse
         'Épaules & tirage · VITESSE', 'Couché · VITESSE + bras', 'Épaules & poignets · RÉCUP',
     ])
         ->and(($this->lines)($days[0]))->toBe([
-            ['bench-press', 'wave', 1, 5, 5, 300], ['bench-press', 'backoff', 3, 5, 5, 180], ['pull-up', 'max', 5, 3, 3, 180],
-            ['barbell-curl', null, 4, 5, 6, 120], ['face-pull', null, 3, 12, 15, 60],
+            ['clap-push-up', 'explosive', 4, 3, 3, 120], ['bench-press', 'wave', 1, 5, 5, 300], ['bench-press', 'backoff', 3, 5, 5, 180],
+            ['chin-up', 'max', 5, 3, 3, 180], ['barbell-curl', null, 4, 5, 6, 120], ['face-pull', null, 3, 12, 15, 60],
         ])
         ->and(($this->lines)($days[1]))->toBe([
-            ['overhead-press', 'wave', 1, 5, 5, 300], ['overhead-press', 'backoff', 3, 5, 5, 180], ['dips', 'max', 4, 3, 5, 180],
+            ['push-press', 'explosive', 4, 3, 3, 150], ['overhead-press', 'wave', 1, 5, 5, 300], ['overhead-press', 'backoff', 3, 5, 5, 180], ['dips', 'max', 4, 3, 5, 180],
             ['overhead-cable-extension', null, 3, 8, 10, 90], ['lateral-raise', null, 3, 10, 12, 60], ['wrist-curl', null, 3, 10, 12, 60],
         ])
         ->and(($this->lines)($days[2]))->toBe([
-            ['barbell-row', 'max', 5, 3, 5, 180], ['chin-up', 'max', 4, 3, 5, 180], ['incline-dumbbell-curl', null, 3, 6, 8, 90],
+            ['chin-up', 'explosive', 3, 3, 3, 120], ['pull-up', 'wave', 1, 5, 5, 300], ['pull-up', 'backoff', 3, 5, 5, 180],
+            ['barbell-row', 'max', 5, 3, 5, 180], ['incline-dumbbell-curl', null, 3, 6, 8, 90],
             ['hammer-curl', null, 3, 6, 8, 90], ['rear-delt-fly', null, 3, 12, 15, 60], ['reverse-curl', null, 3, 8, 10, 60],
         ])
         ->and(($this->lines)($days[3]))->toBe([
@@ -44,7 +45,7 @@ it('construit la semaine de 7 jours : 3 jours lourds, volume, 2 jours de vitesse
         ])
         ->and(($this->lines)($days[6]))->toBe([
             ['face-pull', null, 3, 15, 15, 60], ['rear-delt-fly', null, 3, 15, 15, 60], ['wrist-curl', null, 3, 12, 15, 60],
-            ['wrist-extension', null, 3, 12, 15, 60], ['reverse-curl', null, 3, 10, 12, 60],
+            ['wrist-extension', null, 3, 12, 15, 60], ['reverse-curl', null, 3, 10, 12, 60], ['farmer-walk', null, 3, 20, 30, 90],
         ]);
 });
 
@@ -88,3 +89,18 @@ it('construit 7 jours pour chaque objectif', function (string $goal) {
         expect($day['exercises'])->not->toBeEmpty();
     }
 })->with(['strength', 'hypertrophy', 'fitness', 'power', 'pure']);
+
+it('ne met ni vague ni suite sur un exercice au poids du corps sans salle', function (string $equipment) {
+    $lines = collect(($this->week)(['equipment' => $equipment]))->flatMap(fn ($d) => $d['exercises'])
+        ->filter(fn ($l) => $this->byId[$l['exercise_id']]->is_bodyweight && in_array($l['intent'], ['wave', 'backoff'], true));
+
+    expect($lines->all())->toBe([]);
+})->with(['dumbbells', 'bodyweight']);
+
+it('sans ceinture de lest, la vague de tirage se fait sur une charge réglable', function () {
+    $back = ($this->week)(['no_belt' => true])[2];
+    $wave = collect($back['exercises'])->firstWhere('intent', 'wave');
+
+    expect($this->byId[$wave['exercise_id']]->is_bodyweight)->toBeFalse()
+        ->and($this->byId[$wave['exercise_id']]->slots)->toContain('vertical_pull');
+});

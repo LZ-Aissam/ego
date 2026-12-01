@@ -50,12 +50,24 @@ export function addExercise(state, exercise, { lastTime = null, suggestedKg = nu
         // Répétitions de la dernière fois ramenées dans la plage visée : un échauffement à 8 ne fait pas proposer 8 en force max.
         draft: {
             weightKg: prescribedKg ?? first?.weightKg ?? suggestedKg ?? 0,
-            reps: target ? clamp(first?.reps ?? target.repsMin, target.repsMin, target.repsMax) : first?.reps ?? 10,
+            reps: target ? clamp(draftReps(exercise, first, prescribedKg, target), target.repsMin, target.repsMax) : first?.reps ?? 10,
         },
         sets: [],
     });
     state.currentIndex = state.exercises.length - 1;
     return state;
+}
+
+/**
+ * Répétitions proposées. Double progression (exercice du programme sans intention, ou « masse ») : une de plus que
+ * la dernière fois à la même charge, pour aller chercher le haut de la plage qui fait monter la charge ; charge montée
+ * depuis : on repart du bas. Ailleurs : les répétitions de la dernière fois.
+ */
+function draftReps(exercise, first, prescribedKg, target) {
+    const doubleProgression = 'intent' in exercise && (exercise.intent === null || exercise.intent === 'mass');
+    if (!doubleProgression || !first) return first?.reps ?? target.repsMin;
+    if (prescribedKg !== null && prescribedKg > toNumber(first.weightKg)) return target.repsMin;
+    return first.reps + 1;
 }
 
 function current(state) {

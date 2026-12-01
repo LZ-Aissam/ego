@@ -742,6 +742,17 @@ return [
         ],
         'mistake' => 'Atterrir jambes tendues et talons en premier.',
     ],
+    'farmer-walk' => [
+        'muscles' => 'Avant-bras (grip), trapèzes',
+        'tempo' => 'Marche lente et régulière · 20 à 30 s',
+        'steps' => [
+            'Un haltère très lourd dans chaque main, bras tendus le long du corps.',
+            'Serre les poignées à fond, épaules basses et en arrière, gainage serré.',
+            'Marche à petits pas réguliers pendant 20 à 30 s, sans laisser les haltères balancer.',
+            'Note les secondes tenues comme répétitions : à 30 s sur toutes les séries, la charge monte.',
+        ],
+        'mistake' => 'Laisser les épaules monter vers les oreilles ou arrondir le dos.',
+    ],
     'wrist-curl' => [
         'muscles' => 'Avant-bras (fléchisseurs)',
         'tempo' => 'Montée 1 s · Descente 2 s',

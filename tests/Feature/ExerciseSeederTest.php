@@ -43,3 +43,12 @@ it('calcule les ratios de départ', function () {
     $pullUp = Exercise::firstWhere('slug', 'pull-up');
     expect($pullUp->is_bodyweight)->toBeTrue()->and($pullUp->start_ratio)->toBeNull();
 });
+
+it('propose la marche du fermier pour des avant-bras puissants, comptée par haltère', function () {
+    $walk = Exercise::firstWhere('slug', 'farmer-walk');
+
+    expect($walk)->not->toBeNull()
+        ->and($walk->name)->toBe('Marche du fermier (secondes)')
+        ->and($walk->slots)->toBe(['forearms'])
+        ->and($walk->isPerDumbbell())->toBeTrue();
+});
