@@ -31,6 +31,7 @@ class SyncWorkoutRequest extends FormRequest
             'notes' => ['nullable', 'array', 'max:50'],
             'notes.*.exercise_id' => ['required', 'integer', 'exists:exercises,id'],
             'notes.*.text' => ['nullable', 'string', 'max:280'],
+            'notes.*.pain_level' => ['nullable', 'integer', 'min:0', 'max:10'],
             'notes.*.pain_zone' => ['nullable', 'in:'.implode(',', array_keys(\App\Models\ExerciseNote::PAIN_ZONES))],
         ];
     }

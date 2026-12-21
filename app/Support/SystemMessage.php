@@ -70,6 +70,13 @@ final class SystemMessage
         return self::make('pause_off', 'RETOUR DE TON EGO', ['Tes quêtes reprennent.']);
     }
 
+    /** Douleur signalée (3/10 ou plus, moins de 14 jours) : pas de hausse sur l'exercice, sans diagnostic. */
+    public static function painHold(string $exercise): array
+    {
+        return self::make('pain_hold', 'DOULEUR · PAS DE HAUSSE', [$exercise.' : charge maintenue tant que la douleur est signalée.',
+            'Si elle est forte, nouvelle ou dure plus de 2 semaines, fais-la évaluer par un professionnel de santé.']);
+    }
+
     public static function loadUp(string $exercise, float $kg): array
     {
         return self::make('load_up', 'CHARGE AUGMENTÉE', [$exercise.' → '.Format::kg($kg), 'TON EGO a vu ta progression.'], highlight: '+');

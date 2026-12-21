@@ -1,5 +1,8 @@
 <div class="space-y-4">
-    <x-sys.label>Records</x-sys.label>
+    <div class="flex items-baseline justify-between">
+        <x-sys.label>Records</x-sys.label>
+        <a href="{{ route('bilan') }}" class="sys-label !text-ice">Bilan force →</a>
+    </div>
 
     {{-- Force relative : max estimé ÷ poids du corps, rang E → S par grand mouvement --}}
     <x-sys.window title="FORCE RELATIVE">

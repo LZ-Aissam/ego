@@ -1,6 +1,6 @@
 import {
     addExercise, addRest, adjustDraft, allTargetsDone, closeStale, createStore, effortFromRir, effortPending, finishWorkout, goTo, hasSets,
-    isResting, logSet, newWorkout, rateLastSet, rateSpeed, speedPending, removeLastSet, replaceExercise, restProgress, setNote, setPain, setReadiness, skipExercise, skipRest, toNumber, uuid,
+    isResting, logSet, newWorkout, rateLastSet, rateSpeed, setPainLevel, speedPending, removeLastSet, replaceExercise, restProgress, setNote, setPain, setReadiness, skipExercise, skipRest, toNumber, uuid,
 } from './store';
 import { RAMP_INTENTS, platesText, repsToBeat, warmupRamp } from './plates';
 import { collectNotifications, flushPending, sendWorkout } from './sync';
@@ -288,6 +288,7 @@ export default function workout() {
 
         note(text) { setNote(this.state, text); },
         pain(zone) { setPain(this.state, zone); },
+        painLevel(level) { setPainLevel(this.state, level); },
 
         get alternativesOfCurrent() {
             const ids = this.current?.alternatives ?? [];

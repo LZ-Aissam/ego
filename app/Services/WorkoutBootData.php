@@ -141,9 +141,14 @@ final class WorkoutBootData
     private function recentPains(User $user): array
     {
         return $user->exerciseNotes()->whereNotNull('pain_zone')->where('created_at', '>=', now()->subDays(\App\Models\ExerciseNote::PAIN_DAYS))
-            ->orderBy('id')->get(['exercise_id', 'pain_zone', 'created_at'])
+            ->orderBy('id')->get(['exercise_id', 'pain_zone', 'pain_level', 'created_at'])
             ->keyBy('exercise_id')
-            ->map(fn ($n) => ['zone' => \App\Models\ExerciseNote::PAIN_ZONES[$n->pain_zone] ?? $n->pain_zone, 'date' => $n->created_at->translatedFormat('j M')])->all();
+            ->map(fn ($n) => [
+                'zone' => \App\Models\ExerciseNote::PAIN_ZONES[$n->pain_zone] ?? $n->pain_zone,
+                'date' => $n->created_at->translatedFormat('j M'),
+                'level' => $n->pain_level,
+                'blocks' => $n->pain_level === null || $n->pain_level >= \App\Models\ExerciseNote::PAIN_BLOCK_LEVEL,
+            ])->all();
     }
 
     /**

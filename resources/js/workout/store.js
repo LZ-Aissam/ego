@@ -40,6 +40,7 @@ export function addExercise(state, exercise, { lastTime = null, suggestedKg = nu
         alternatives: exercise.alternatives ?? [],
         note: '',
         painZone: null,
+        painLevel: null,                                                            // intensité 0 à 10 (facultative)
         intent: exercise.intent ?? null,
         intentBadge: exercise.intentBadge ?? '',
         intentCue: exercise.intentCue ?? null,
@@ -281,14 +282,23 @@ export function setNote(state, text) {
 
 export function setPain(state, zone) {
     const ex = current(state);
-    if (ex) ex.painZone = ex.painZone === zone ? null : zone;
+    if (!ex) return state;
+    ex.painZone = ex.painZone === zone ? null : zone;
+    ex.painLevel = ex.painZone ? ex.painLevel ?? 3 : null;
+    return state;
+}
+
+export function setPainLevel(state, level) {
+    const ex = current(state);
+    if (ex?.painZone) ex.painLevel = Math.max(0, Math.min(10, Math.round(toNumber(level))));
     return state;
 }
 
 export function toPayload(state, finishedAtIso) {
     const notes = state.exercises
         .filter((ex) => (ex.note ?? '').trim() || ex.painZone)
-        .map((ex) => ({ exercise_id: ex.exerciseId, text: (ex.note ?? '').trim() || null, pain_zone: ex.painZone ?? null }));
+        .map((ex) => ({ exercise_id: ex.exerciseId, text: (ex.note ?? '').trim() || null, pain_zone: ex.painZone ?? null,
+            ...(ex.painZone && Number.isInteger(ex.painLevel) ? { pain_level: ex.painLevel } : {}) }));
     return {
         client_id: state.clientId,
         started_at: state.startedAt,

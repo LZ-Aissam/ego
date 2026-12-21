@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addExercise, effortPending, logSet, newWorkout, replaceExercise, setNote, setPain, setReadiness, toPayload } from './store';
+import { addExercise, effortPending, logSet, newWorkout, replaceExercise, setNote, setPain, setPainLevel, setReadiness, toPayload } from './store';
 
 const target = { sets: 3, repsMin: 5, repsMax: 5 };
 const bench = { id: 1, name: 'Développé couché', isBodyweight: false, intent: 'wave', isBarbell: true, recordE1rm: 100 };
@@ -81,7 +81,20 @@ describe('carnet', () => {
         const s = session();
         setNote(s, '  prise trop large  ');
         setPain(s, 'shoulder');
-        expect(toPayload(s, '2026-11-14T10:00:00.000Z').notes).toEqual([{ exercise_id: 1, text: 'prise trop large', pain_zone: 'shoulder' }]);
+        expect(toPayload(s, '2026-11-14T10:00:00.000Z').notes).toEqual([{ exercise_id: 1, text: 'prise trop large', pain_zone: 'shoulder', pain_level: 3 }]);
+    });
+
+    it('V2 : la douleur a une intensité de 0 à 10, bornée', () => {
+        const s = session();
+        setPainLevel(s, 7);
+        expect(s.exercises[0].painLevel).toBeNull();                              // sans zone, pas d'intensité
+        setPain(s, 'wrist');
+        setPainLevel(s, 7);
+        expect(toPayload(s, 'f').notes[0]).toMatchObject({ pain_zone: 'wrist', pain_level: 7 });
+        setPainLevel(s, 15);
+        expect(s.exercises[0].painLevel).toBe(10);
+        setPain(s, 'wrist');
+        expect(s.exercises[0].painLevel).toBeNull();
     });
 
     it('retoucher la même zone retire la douleur', () => {
