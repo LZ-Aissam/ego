@@ -28,6 +28,7 @@ class User extends Authenticatable
     {
         return [
             'birth_date' => 'date',
+            'supplements' => 'array',
             'height_cm' => 'integer',
             'weight_kg' => 'float',
             'days_per_week' => 'integer',
@@ -49,6 +50,11 @@ class User extends Authenticatable
     public function exerciseNotes(): HasMany
     {
         return $this->hasMany(ExerciseNote::class);
+    }
+
+    public function nutritionLogs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(NutritionLog::class);
     }
 
     public function bodyWeights(): HasMany

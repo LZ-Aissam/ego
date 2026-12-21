@@ -92,6 +92,8 @@
         </x-sys.window>
     @endif
 
+    <livewire:nutrition-card />
+
     @if (! $user->sex || ! $user->weight_kg)
         <a href="{{ route('profile') }}" class="block">
             <x-sys.window title="CALIBRAGE REQUIS" :index="1">

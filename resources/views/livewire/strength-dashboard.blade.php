@@ -79,6 +79,16 @@
             @endif
         @endif
 
+        <p class="sys-label mt-3 mb-1">Nutrition (7 derniers jours)</p>
+        @if ($nutrition['average'] === null)
+            <p class="text-xs text-mist">Rien de noté : remplis la carte « Nutrition du jour » de l'accueil.</p>
+        @else
+            <p class="sys-num text-sm">Protéines : {{ $nutrition['average'] }} g en moyenne{{ $nutrition['target'] ? ' / objectif '.$nutrition['target'].' g' : '' }} · {{ $nutrition['logged'] }} jour(s) notés sur 7</p>
+        @endif
+        @foreach ($nutrition['supplements'] as $name => $days)
+            <p class="sys-num text-xs">{{ $name }} : {{ $days }} / 7 jours</p>
+        @endforeach
+
         <p class="sys-label mt-3 mb-1">Douleurs (14 derniers jours)</p>
         @forelse ($pains as $pain)
             <p class="text-sm">{{ \App\Models\ExerciseNote::PAIN_ZONES[$pain->pain_zone] ?? $pain->pain_zone }}{{ $pain->pain_level !== null ? ' '.$pain->pain_level.'/10' : '' }} · {{ $pain->exercise->name }} · {{ $pain->created_at->translatedFormat('j M') }}</p>
