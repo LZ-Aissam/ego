@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Maximum de référence d'un exercice : le 1RM estimé (e1rm_kg, tiré de séries réellement faites) et le Training Max
- * (tm_kg, la base de la vague ; null = tm_ratio × 1RM). Chaque changement est journalisé dans exercise_max_logs.
+ * (tm_kg, la base de la vague ; null = tm_ratio × 1RM). Chaque changement est journalisé dans exercise_max_logs (voir booted()).
  */
 class ExerciseMax extends Model
 {

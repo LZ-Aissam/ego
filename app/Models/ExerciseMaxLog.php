@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** Un changement de 1RM estimé ou de Training Max, avec sa raison. */
+/** Un changement de 1RM estimé ou de Training Max, avec sa raison (écrit par ExerciseMax::booted()). */
 class ExerciseMaxLog extends Model
 {
     public const UPDATED_AT = null;
