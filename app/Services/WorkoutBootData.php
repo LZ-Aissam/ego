@@ -47,6 +47,9 @@ final class WorkoutBootData
         $library = collect($boot['exercises'])->keyBy('id');
 
         $boot['questTitle'] = $quest->title;
+        // Semaine allégée du cycle : récupération, sans record à battre ni série au maximum.
+        $deload = $quest->type === 'training' && \App\Game\Cycle::isDeload($user, \Illuminate\Support\Carbon::parse($quest->date->toDateString()));
+        $boot['deload'] = $deload;
         $prescriber = app(\App\Game\LoadPrescriber::class);
         $catalog = Exercise::all()->keyBy('id');
         $equipment = $user->equipment ?? 'gym';
@@ -57,17 +60,20 @@ final class WorkoutBootData
             'lastNote' => $library[$o['exercise_id']]['lastNote'] ?? null,
             'pain' => $library[$o['exercise_id']]['pain'] ?? null,
             // Maximum estimé à battre sur la série 5+, 3+, 1+ ou la série record.
-            'recordE1rm' => isset($catalog[$o['exercise_id']]) ? $prescriber->recordToBeat($user, $catalog[$o['exercise_id']], $o['intent'] ?? null) : null,
+            'recordE1rm' => ! $deload && isset($catalog[$o['exercise_id']]) ? $prescriber->recordToBeat($user, $catalog[$o['exercise_id']], $o['intent'] ?? null) : null,
             // Remplaçants du même emplacement, pour une douleur ou une machine prise.
             'alternatives' => $this->alternatives($o['slot'] ?? null, $equipment, $o['exercise_id'], $catalog),
             'isBodyweight' => $library[$o['exercise_id']]['isBodyweight'] ?? false,
             'suggestedKg' => $library[$o['exercise_id']]['suggestedKg'] ?? null,
             'intent' => $o['intent'] ?? null,
             'intentBadge' => \App\Game\Intent::badge($o['intent'] ?? null),
-            'intentCue' => \App\Game\Intent::cue($o['intent'] ?? null),
+            'intentCue' => \App\Game\Intent::cueFor($o['intent'] ?? null, $deload),
             'prescribedKg' => ($o['intent'] ?? null) === null
                 ? ($library[$o['exercise_id']]['prescribedKg'] ?? null)
                 : app(\App\Game\LoadPrescriber::class)->prescriptionFor($user, \App\Models\Exercise::find($o['exercise_id']), $o['intent'], $o['reps_max'], \Illuminate\Support\Carbon::parse($quest->date->toDateString())),
+            // Au poids du corps sous le poids du corps : assistance conseillée plutôt qu'un lest négatif.
+            'assistKg' => ($o['intent'] ?? null) === null ? null
+                : $prescriber->assistanceFor($user, $catalog[$o['exercise_id']], $o['intent'], $o['reps_max'], \Illuminate\Support\Carbon::parse($quest->date->toDateString())),
             'perDumbbell' => $library[$o['exercise_id']]['perDumbbell'] ?? false,
             'sets' => $o['sets'],
             'repsMin' => $o['reps_min'],

@@ -62,10 +62,11 @@ it('relève le max total quand la série de la vague lestée dépasse l\'objecti
         ->and(collect($notes)->pluck('title')->all())->toContain('RECORD RELEVÉ');
 });
 
-it('redescend la base de 5 % après une série de vague ratée à la limite', function () {
+it('redescend le TM de 5 % après une série de vague ratée à la limite (le 1RM estimé reste)', function () {
     $this->prescriber->progress($this->user, wavePullUp($this->user, '2026-10-26', [[5, 3, 'limit']]));
 
-    expect((float) $this->user->exerciseMaxes()->where('exercise_id', $this->pullUp->id)->value('e1rm_kg'))->toBe(95.0);
+    $max = $this->user->exerciseMaxes()->where('exercise_id', $this->pullUp->id)->first();
+    expect($max->e1rm_kg)->toBe(100.0)->and($max->trainingMax())->toBe(85.5);
 });
 
 it('ne juge pas la vague sur des tractions explosives faites un autre jour', function () {

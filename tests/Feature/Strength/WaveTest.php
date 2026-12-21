@@ -103,8 +103,8 @@ it('montre sur la page Programme les séries de la vague de la semaine en cours'
         ->assertSeeText('🌊 VAGUE')->assertSeeText('1 × 3+ · 80 kg')->assertSeeText('3 × 3–3 · 72,5 kg');
 });
 
-it('fait la série de la vague au maximum de répétitions propres', function () {
-    expect(Intent::cue('wave'))->toContain('maximum de répétitions propres')
+it('fait la série de la vague au plus de répétitions propres, 1 en réserve (V2 : jamais à l\'échec)', function () {
+    expect(Intent::cue('wave'))->toContain('le plus de répétitions propres possible')->toContain('1 répétition en réserve')
         ->toContain('sans rebond')->toContain('pas d')->toContain('ralentit');
 });
 

@@ -59,12 +59,12 @@ it('garde la séance complète les semaines de montée', function () {
     expect($objectives->pluck('intent'))->toContain('top');
 });
 
-it('baisse les charges lourdes de 10 % pendant la semaine allégée', function () {
+it('baisse les charges lourdes à 80 % pendant la semaine allégée (V2)', function () {
     expect($this->prescriber->prescriptionFor($this->user, $this->bench, 'max', 3))->toBe(87.5);
 
     $this->travelTo(Carbon::parse('2026-11-03 08:00'));
 
-    expect($this->prescriber->prescriptionFor($this->user, $this->bench, 'max', 3))->toBe(77.5)
+    expect($this->prescriber->prescriptionFor($this->user, $this->bench, 'max', 3))->toBe(70.0)  // 87,5 × 0,8
         ->and($this->prescriber->prescriptionFor($this->user, $this->bench, 'speed', 2))->toBe(57.5);
 });
 

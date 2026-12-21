@@ -28,7 +28,30 @@ final class LoadPrescriber
     /** Au poids du corps, deux prises d'un même mouvement : la mesure de l'une sert à l'autre tant qu'elle n'a pas la sienne. */
     public const BODYWEIGHT_TWINS = ['pull-up' => 'chin-up', 'chin-up' => 'pull-up'];
 
+    /** Pendant assistanceFor() : le lest calculé peut être négatif (assistance) au lieu d'être ramené à 0. */
+    private bool $allowNegative = false;
+
     public function __construct(private StartingLoad $startingLoad) {}
+
+    /**
+     * Au poids du corps, quand la charge visée est sous le poids du corps : l'assistance à demander (élastique, machine),
+     * en kg positifs. null : pas besoin d'assistance.
+     */
+    public function assistanceFor(User $user, Exercise $exercise, ?string $intent, int $repsMax, ?CarbonInterface $on = null): ?float
+    {
+        // Semaine allégée : on récupère au poids du corps, sans assistance.
+        if (! $exercise->is_bodyweight || Cycle::isDeload($user, $on ?? GameDay::today())) {
+            return null;
+        }
+        $this->allowNegative = true;
+        try {
+            $raw = $this->prescriptionFor($user, $exercise, $intent, $repsMax, $on);
+        } finally {
+            $this->allowNegative = false;
+        }
+
+        return $raw !== null && $raw < 0 ? -$raw : null;
+    }
 
     public function startingLoad(float $e1rm, int $repsMax): float
     {
@@ -134,7 +157,7 @@ final class LoadPrescriber
 
     /**
      * Charge prescrite pour une ligne de programme selon son intention (null : rien à prescrire).
-     * Au poids du corps, seule la force max a une charge : le lest. Semaine allégée du cycle : force max −10 %.
+     * Au poids du corps, seule la force max a une charge : le lest. Semaine allégée du cycle : force max à 80 %.
      */
     public function prescriptionFor(User $user, Exercise $exercise, ?string $intent, int $repsMax, ?CarbonInterface $on = null): ?float
     {
@@ -146,7 +169,13 @@ final class LoadPrescriber
             return $load;
         }
 
-        return max($exercise->is_bodyweight ? 0.0 : 2.5, floor($load * Cycle::DELOAD_FACTOR / 2.5) * 2.5);
+        // Semaine allégée : la charge totale (corps compris au poids du corps) baisse ; jamais d'assistance en récupération.
+        $ratio = (float) config('training.deload_heavy_ratio', 0.8);
+        if ($exercise->is_bodyweight) {
+            return $user->weight_kg ? max(0.0, StrengthMath::addedLoadAt(($load + $user->weight_kg) * $ratio, (float) $user->weight_kg)) : $load;
+        }
+
+        return max(2.5, floor($load * $ratio / 2.5) * 2.5);
     }
 
     private function basePrescription(User $user, Exercise $exercise, ?string $intent, int $repsMax): ?float
@@ -170,22 +199,34 @@ final class LoadPrescriber
         return $this->percentLoad($user, $exercise, $intent, $repsMax);
     }
 
-    /** Vague 5/3/1 : part du max d'entraînement (90 % de la base) selon la semaine ; séries de suite à 93 %. */
+    /** Vague 5/3/1 : part du Training Max selon la semaine ; séries de suite à 93 % de la vague. */
     private function waveLoad(User $user, Exercise $exercise, string $intent, CarbonInterface $on, ?int $exceptWorkout = null): ?float
     {
-        // Au poids du corps (tractions lestées) : la base est le max total, corps compris ; la charge est le lest.
+        // Au poids du corps (tractions lestées) : le TM est une charge totale, corps compris ; la charge prescrite est le lest.
         $bodyweight = $this->waveBodyweight($user, $exercise);
         if ($bodyweight === null) {
             return null;
         }
-        $base = $this->waveBase($user, $exercise, $exceptWorkout);
-        if ($base === null) {
+        $tm = $this->trainingMax($user, $exercise, $exceptWorkout);
+        if ($tm === null) {
             return null;
         }
-        $wave = max(2.5, floor($base * Cycle::TRAINING_MAX * Cycle::WAVE[Cycle::week($user, $on) ?? 1][0] / 2.5) * 2.5);
-        $load = $intent === 'wave' ? $wave : max(2.5, floor($wave * Cycle::BACKOFF_FACTOR / 2.5) * 2.5);
+        $wave = max(2.5, floor($tm * Cycle::WAVE[Cycle::week($user, $on) ?? 1][0] / 2.5) * 2.5);
+        $load = $intent === 'wave' ? $wave : max(2.5, floor($wave * (float) config('training.backoff_ratio', Cycle::BACKOFF_FACTOR) / 2.5) * 2.5);
 
-        return $exercise->is_bodyweight ? max(0.0, floor(($load - $bodyweight) / 2.5) * 2.5) : $load;
+        return $exercise->is_bodyweight ? $this->clampAdded(StrengthMath::addedLoadAt($load, $bodyweight)) : $load;
+    }
+
+    /** Training Max de la vague : celui enregistré, sinon tm_ratio × le 1RM estimé de référence. */
+    public function trainingMax(User $user, Exercise $exercise, ?int $exceptWorkout = null): ?float
+    {
+        $tm = $user->exerciseMaxes()->where('exercise_id', $exercise->id)->value('tm_kg');
+        if ($tm !== null) {
+            return round((float) $tm, 1);
+        }
+        $base = $this->waveBase($user, $exercise, $exceptWorkout);
+
+        return $base === null ? null : StrengthMath::trainingMax($base);
     }
 
     /** Poids du corps compté dans la vague : 0 avec une barre, celui du joueur au poids du corps (null s'il est inconnu). */
@@ -199,8 +240,8 @@ final class LoadPrescriber
     }
 
     /**
-     * Base 1RM de la vague : celle réglée par la vague (ou la série record) ; sinon le calibrage et les meilleures séries,
-     * estimées avec au plus 10 répétitions (75 kg × 25 ne fait pas un max de 137 kg) ; sinon la charge déduite.
+     * 1RM estimé de référence : celui réglé par la vague (ou la série record) ; sinon le calibrage et les meilleures séries
+     * de 1 à 10 répétitions (75 kg × 25 ne fait pas un max de 137 kg) ; sinon la charge déduite.
      */
     private function waveBase(User $user, Exercise $exercise, ?int $exceptWorkout = null): ?float
     {
@@ -211,8 +252,8 @@ final class LoadPrescriber
         $sets = WorkoutSet::query()->join('workouts', 'workouts.id', '=', 'workout_sets.workout_id')
             ->where('workouts.user_id', $user->id)->where('workout_sets.exercise_id', $exercise->id)
             ->when($exceptWorkout, fn ($q) => $q->where('workouts.id', '!=', $exceptWorkout))
-            ->get(['workout_sets.weight_kg', 'workout_sets.reps']);
-        $base = max((float) $max?->e1rm_kg, $this->cappedE1rm($sets, $this->waveBodyweight($user, $exercise) ?? 0.0));
+            ->get(['workout_sets.weight_kg', 'workout_sets.reps', 'workouts.bodyweight_kg']);
+        $base = max((float) $max?->e1rm_kg, $this->eligibleE1rm($sets, $exercise->is_bodyweight, $this->waveBodyweight($user, $exercise)));
 
         return $base > 0 ? round($base, 1) : $this->bestE1rm($user, $exercise, 5);
     }
@@ -234,15 +275,24 @@ final class LoadPrescriber
         };
     }
 
-    /** Meilleur 1RM estimé (Epley) d'un groupe de séries, au plus 10 répétitions comptées. */
-    private function cappedE1rm(Collection $sets, float $bodyweight = 0.0): float
+    /**
+     * Meilleur 1RM estimé (Epley) d'un groupe de séries de 1 à 10 répétitions. Au poids du corps, la charge totale compte
+     * le poids noté sur la séance (une pesée plus récente ne réécrit pas les anciennes performances).
+     */
+    private function eligibleE1rm(Collection $sets, bool $isBodyweight, ?float $bodyweight): float
     {
-        return (float) $sets->max(fn ($s) => ($s->weight_kg + $bodyweight) * (1 + min($s->reps, self::WAVE_REPS_CAP) / 30));
+        return (float) $sets->map(function ($s) use ($isBodyweight, $bodyweight) {
+            $body = $isBodyweight ? (float) ($s->bodyweight_kg ?? $bodyweight ?? 0.0) : 0.0;
+
+            return StrengthMath::e1rm(StrengthMath::totalLoad((float) $s->weight_kg, $body), (int) $s->reps);
+        })->filter()->max();
     }
 
     /**
-     * Série de la vague au maximum de répétitions (5+, 3+, 1+) : le max monte dès la séance si elle dépasse l'objectif.
-     * Fin de vague (semaine 3 réussie) : un cran de plus, une fois par cycle. Ratée à la limite : la base redescend de 5 %.
+     * Série de la vague au maximum de répétitions (5+, 3+, 1+) :
+     * - le 1RM estimé monte si la série le dépasse, et le TM suit (tm_ratio × 1RM) sans jamais baisser ;
+     * - fin de vague (semaine 3 réussie) sans nouveau 1RM : un cran de plus sur le TM, une fois par cycle (jamais les deux) ;
+     * - ratée à la limite : le TM redescend de 5 %, le 1RM estimé reste (c'est une performance passée).
      */
     private function progressWave(User $user, ProgramExercise $line, Collection $sets, Workout $workout): ?array
     {
@@ -250,7 +300,8 @@ final class LoadPrescriber
         $week = Cycle::week($user, $day) ?? 1;
         $kg = $this->waveLoad($user, $line->exercise, 'wave', $day, $workout->id);
         $before = $this->waveBase($user, $line->exercise, $workout->id);
-        if ($kg === null || $before === null) {
+        $tmBefore = $this->trainingMax($user, $line->exercise, $workout->id);
+        if ($kg === null || $before === null || $tmBefore === null) {
             return null;
         }
         [, $min] = Cycle::WAVE[$week];
@@ -260,20 +311,25 @@ final class LoadPrescriber
         // au même lest (tractions : vague et suite souvent toutes deux à 0 kg).
         $waveSet = $done->sortBy(['position', 'id'])->first();
         if ($waveSet && $waveSet->reps < $min && $waveSet->effort === Effort::LIMIT) {
-            $this->storeWaveBase($user, $line, $before * 0.95, $workout->finished_at);
+            $this->storeWave($user, $line, $before, $tmBefore * (float) config('training.failed_wave_tm_ratio', 0.95), $workout->finished_at, 'vague ratée à la limite : TM −5 %');
 
             return \App\Support\SystemMessage::topDown($line->exercise->name, $this->waveLoad($user, $line->exercise, 'wave', $day));
         }
 
-        $base = max($before, $this->cappedE1rm($done, $this->waveBodyweight($user, $line->exercise) ?? 0.0));
-        $endOfWave = $week === 3 && $done->contains(fn (WorkoutSet $s) => $s->reps >= $min) && ! $this->waveDoneEarlier($user, $line, $kg, $min, $workout);
+        $bodyweight = $line->exercise->is_bodyweight ? ($workout->bodyweight_kg ?? $this->waveBodyweight($user, $line->exercise)) : null;
+        $base = max($before, $this->eligibleE1rm($done, $line->exercise->is_bodyweight, $bodyweight !== null ? (float) $bodyweight : null));
+        $raised = $base > $before + 0.05;
+        $tm = max($tmBefore, $raised ? StrengthMath::trainingMax($base) : 0.0);
+        $endOfWave = $week === 3 && ! $raised && $done->contains(fn (WorkoutSet $s) => $s->reps >= $min) && ! $this->waveDoneEarlier($user, $line, $kg, $min, $workout);
         if ($endOfWave) {
-            $base += $this->step($line->exercise) / Cycle::TRAINING_MAX;
+            $tm = $tmBefore + $this->step($line->exercise);
         }
-        if ($base <= $before + 0.05) {
+        if (! $raised && $tm <= $tmBefore + 0.05) {
             return null;
         }
-        $this->storeWaveBase($user, $line, $base, $workout->finished_at);
+        $this->storeWave($user, $line, $base, $tm, $workout->finished_at, $endOfWave
+            ? 'fin de vague réussie : TM +'.$this->step($line->exercise).' kg'
+            : 'série de la vague : nouveau 1RM estimé');
 
         // Message : la prochaine série de la vague (semaine 1 du cycle suivant après la semaine 3).
         $next = $this->waveLoad($user, $line->exercise, 'wave', Carbon::parse($day)->addWeeks($week === 3 ? 2 : 1));
@@ -281,9 +337,12 @@ final class LoadPrescriber
         return \App\Support\SystemMessage::topUp($line->exercise->name, $next);
     }
 
-    private function storeWaveBase(User $user, ProgramExercise $line, float $base, CarbonInterface $day): void
+    private function storeWave(User $user, ProgramExercise $line, float $e1rm, float $tm, CarbonInterface $day, string $reason): void
     {
-        $user->exerciseMaxes()->updateOrCreate(['exercise_id' => $line->exercise_id], ['e1rm_kg' => round($base, 1), 'source' => 'wave', 'measured_at' => $day]);
+        \App\Models\ExerciseMax::because($reason, fn () => $user->exerciseMaxes()->updateOrCreate(
+            ['exercise_id' => $line->exercise_id],
+            ['e1rm_kg' => round($e1rm, 1), 'tm_kg' => round($tm, 1), 'source' => 'wave', 'measured_at' => $day],
+        ));
     }
 
     /** Série de la vague déjà réussie plus tôt dans la semaine (séance envoyée deux fois) : le cran du cycle est déjà pris. */
@@ -371,11 +430,17 @@ final class LoadPrescriber
     {
         // Au poids du corps, le 1RM compte le corps : la charge à prescrire est le lest, jamais négatif.
         if ($exercise->is_bodyweight) {
-            return $user->weight_kg ? max(0.0, floor(($value - $user->weight_kg) / 2.5) * 2.5) : null;
+            return $user->weight_kg ? $this->clampAdded(StrengthMath::addedLoadAt($value, (float) $user->weight_kg)) : null;
         }
         $rounded = in_array($intent, ['max', 'top'], true) ? floor($value / 2.5) * 2.5 : round($value / 2.5) * 2.5;
 
         return max(2.5, $rounded);
+    }
+
+    /** Lest jamais négatif à l'écran : 0 (l'assistance éventuelle passe par assistanceFor()). */
+    private function clampAdded(float $added): float
+    {
+        return $this->allowNegative ? $added : max(0.0, $added);
     }
 
     /** Lignes dont la charge est stockée et progresse par les répétitions : force max, masse ou aucune intention. */

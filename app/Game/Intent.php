@@ -11,7 +11,7 @@ final class Intent
         'explosive' => ['icon' => '💥', 'label' => 'EXPLOSIF', 'pct' => 0.40, 'cue' => 'Explosion maximale, repos complet entre les séries : la qualité avant la fatigue.'],
         'top' => ['icon' => '🏆', 'label' => 'RECORD', 'pct' => 0.925, 'cue' => 'Une seule série très lourde : 1 à 2 répétitions parfaites, puis repos complet avant la suite.'],
         // Vague 5/3/1 : charge fixée par la semaine du cycle (Cycle::WAVE), sur 90 % de la base 1RM.
-        'wave' => ['icon' => '🌊', 'label' => 'VAGUE', 'pct' => null, 'cue' => 'Série de la vague : le maximum de répétitions propres, au moins l\'objectif du jour. Propre = descente en 1 à 2 s, barre posée sur la poitrine sans rebond (marque une demi-seconde d\'arrêt), pas d\'élan des jambes au militaire ; arrête quand la barre ralentit franchement et ne compte que les répétitions propres. Plus tu en fais, plus ton max monte. Si elle est Limite, fais une série de moins derrière.'],
+        'wave' => ['icon' => '🌊', 'label' => 'VAGUE', 'pct' => null, 'cue' => 'Série de la vague : le plus de répétitions propres possible en gardant 1 répétition en réserve, au moins l\'objectif du jour. Propre = descente en 1 à 2 s, barre posée sur la poitrine sans rebond (marque une demi-seconde d\'arrêt), pas d\'élan des jambes au militaire ; arrête quand la barre ralentit franchement et ne compte que les répétitions propres. Plus tu en fais, plus ton max monte. Si elle est Limite, fais une série de moins derrière.'],
         'backoff' => ['icon' => '🔁', 'label' => 'SUITE', 'pct' => null, 'cue' => 'Même mouvement un peu plus léger : répétitions propres et rapides, sans aller à l\'échec.'],
         'volume' => ['icon' => '📦', 'label' => 'VOLUME', 'pct' => 0.70, 'cue' => 'Charge moyenne, toutes les répétitions propres : la base de ta force, sans aller à l\'échec.'],
         'mass' => ['icon' => '🧱', 'label' => 'MASSE', 'pct' => null, 'cue' => 'Contrôle la descente, tension continue.'],
@@ -27,6 +27,25 @@ final class Intent
         return $goal === 'pure'
             ? 'Force pure : mange à maintien (ni déficit ni surplus), 1,8 à 2 g de protéines par kg, et dors au moins 7 h 30.'
             : self::ADVICE;
+    }
+
+    /** Semaine allégée : consignes de récupération (aucune série au maximum, aucun record). */
+    public const DELOAD_CUE = 'Semaine de récupération : charge légère, répétitions faciles, garde 3 à 4 répétitions en réserve. Aucun record ni maximum cette semaine.';
+
+    public const DELOAD_CUES = [
+        'wave' => 'Semaine de récupération : 5 répétitions faciles, pas une de plus. Garde 3 à 4 répétitions en réserve, aucun record cette semaine.',
+        'explosive' => 'Semaine de récupération : quelques répétitions vives et légères, arrête au moindre ralentissement. Rien de fatigant.',
+        'speed' => 'Semaine de récupération : répétitions vives et légères, arrête au moindre ralentissement. Rien de fatigant.',
+    ];
+
+    /** Consigne d'une intention, version récupération en semaine allégée. */
+    public static function cueFor(?string $intent, bool $deload): ?string
+    {
+        if (! $deload || $intent === null) {
+            return self::cue($intent);
+        }
+
+        return self::DELOAD_CUES[$intent] ?? self::DELOAD_CUE;
     }
 
     public static function badge(?string $intent): string
