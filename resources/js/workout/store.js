@@ -36,6 +36,7 @@ export function addExercise(state, exercise, { lastTime = null, suggestedKg = nu
         lastNote: exercise.lastNote ?? null,                                        // note de la dernière fois
         pain: exercise.pain ?? null,                                                // douleur signalée ces 14 derniers jours
         recordE1rm: exercise.recordE1rm ?? null,                                    // maximum estimé à battre (5+, 3+, 1+, record)
+        assistKg: exercise.assistKg ?? null,                                        // assistance conseillée (poids du corps)
         alternatives: exercise.alternatives ?? [],
         note: '',
         painZone: null,

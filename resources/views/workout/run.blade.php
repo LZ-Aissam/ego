@@ -65,7 +65,7 @@
                 {{-- Forme du jour : une fois, avant la première série d'une séance de quête --}}
                 <div class="sys-window space-y-3" x-show="askReadiness && !picking">
                     <header class="sys-window-title"><span class="sys-window-icon" aria-hidden="true">!</span>FORME DU JOUR</header>
-                    <p class="text-sm text-mist">Fatigué : les charges lourdes baissent de 5 % et la séance ne compte pas comme un échec. Au top : vise le record.</p>
+                    <p class="text-sm text-mist">Fatigué : les charges lourdes baissent de 5 % et la séance ne compte pas comme un échec. <span x-text="boot.deload ? 'Semaine de récupération : même au top, reste léger.' : 'Au top : vise le record.'"></span></p>
                     <div class="grid grid-cols-3 gap-2">
                         <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3" @click="readiness('low')">Fatigué</button>
                         <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3" @click="readiness('normal')">Normal</button>
@@ -74,7 +74,11 @@
                 </div>
                 <p class="sys-num text-center text-xs uppercase tracking-wider" x-show="state.readiness && !summary"
                    :class="state.readiness === 'low' ? 'text-amber' : 'text-ice'"
-                   x-text="{ low: 'Jour fatigué · charges lourdes −5 %', normal: 'Forme normale', high: 'Au top · jour de record' }[state.readiness] ?? ''"></p>
+                   x-text="{ low: 'Jour fatigué · charges lourdes −5 %', normal: 'Forme normale', high: boot.deload ? 'Au top · garde cette énergie pour la semaine prochaine' : 'Au top · jour de record' }[state.readiness] ?? ''"></p>
+                <p class="border-l-2 border-ice bg-ice/10 px-3 py-2 text-sm" x-show="boot.deload && !summary">
+                    <span class="sys-num font-bold uppercase tracking-wider text-ice">Semaine de récupération</span><br>
+                    Objectif : recharger. Moitié des séries, charges légères, 3 à 4 répétitions en réserve, aucun maximum ni record. C'est ce qui prépare tes records du prochain tour.
+                </p>
 
                 <template x-if="current && !picking">
                     <div class="sys-window space-y-4">
@@ -91,6 +95,8 @@
                             <p class="sys-num mt-1 text-xs font-bold uppercase tracking-wider text-steel" x-show="current.resume">À reprendre · passé la dernière fois</p>
                             <p class="sys-num mt-1 text-xs uppercase tracking-wider text-ice" x-show="current.prescribedKg"
                                x-text="!current.prescribedKg ? '' : current.isBodyweight ? 'Lest prescrit par TON EGO · +' + formatKg(current.prescribedKg) : 'Charge prescrite par TON EGO · ' + formatKg(current.prescribedKg) + (current.perDumbbell ? ' par haltère' : '')"></p>
+                            <p class="sys-num mt-1 text-xs uppercase tracking-wider text-ice" x-show="current.assistKg"
+                               x-text="current.assistKg ? 'Assistance conseillée · ' + formatKg(current.assistKg) + ' (élastique ou machine) — sans assistance, garde 2 répétitions en réserve' : ''"></p>
                             <p class="mt-1 text-sm text-mist" x-show="current.isBodyweight">Poids du corps — indique la charge ajoutée (0 si aucune).</p>
                             <p class="sys-num mt-1 text-xs font-bold uppercase tracking-wider text-amber" x-show="recordText(current)" x-text="'🏆 ' + recordText(current)"></p>
                             <p class="mt-2 border-l-2 border-alert bg-alert/10 px-3 py-1.5 text-sm" x-show="current.pain"
