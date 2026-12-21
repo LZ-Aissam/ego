@@ -6,17 +6,30 @@ jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
-      - name: Lire les journaux du serveur
+      # Même construction que le déploiement (code de master), puis comparaison des tailles avec le serveur.
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, intl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+      - run: npm ci && npm run build
+      - run: sudo apt-get install -y lftp >/dev/null
+      - name: Comparer les tailles des fichiers du serveur
         env:
           P: ${{ secrets.FTP_PASSWORD }}
         run: |
-          U="ftp://if0_43063367:$P@ftpupload.net/htdocs"
-          echo "== htdocs"; curl -s "$U/" | head -50
-          echo "== bootstrap/cache"; curl -s "$U/bootstrap/cache/"
-          echo "== storage/logs"; curl -s "$U/storage/logs/"
-          curl -s "$U/storage/logs/laravel.log" -o l.log || true
-          echo "== erreurs (fin)"; grep -E "^\[20" l.log | tail -15 | cut -c1-600
-          echo "== error_log ?"; curl -s "$U/error_log" | tail -20; curl -s "$U/public/error_log" | tail -20
-          echo "== index.php"; curl -s "$U/public/index.php" | head -30
-          echo "== installed.php taille"; curl -s "$U/vendor/composer/installed.php" | wc -c; curl -s "$U/vendor/composer/installed.php" | tail -3
-          echo "== .env (clés seulement)"; curl -s "$U/.env" | cut -d= -f1 | tr '\n' ' '
+          lftp -u "if0_43063367,$P" ftpupload.net -e "set ftp:list-options -a; set net:timeout 30; set net:max-retries 5; cd htdocs; find -l app bootstrap config routes resources/views public vendor database > /tmp/serveur.txt; bye"
+          awk '{print $3"\t"$NF}' /tmp/serveur.txt | sed 's#\t\./#\t#' | sort -k2 > /tmp/s.tsv
+          find app bootstrap config routes resources/views public vendor database -type f ! -name '.gitignore' -printf '%s\t%p\n' | sort -k2 > /tmp/l.tsv
+          echo "== fichiers du serveur : $(wc -l < /tmp/s.tsv), construits : $(wc -l < /tmp/l.tsv)"
+          echo "== tailles différentes (serveur / attendu / fichier)"
+          join -t $'\t' -1 2 -2 2 /tmp/s.tsv /tmp/l.tsv | awk -F'\t' '$2!=$3 {print $2" / "$3"  "$1}' | head -60
+          echo "== absents du serveur"
+          join -t $'\t' -1 2 -2 2 -v 2 /tmp/s.tsv /tmp/l.tsv | head -40
