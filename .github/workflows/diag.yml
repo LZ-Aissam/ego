@@ -1,0 +1,22 @@
+name: Diagnostic prod
+on:
+  push:
+    branches: [diag-prod]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lire les journaux du serveur
+        env:
+          P: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          U="ftp://if0_43063367:$P@ftpupload.net/htdocs"
+          echo "== htdocs"; curl -s "$U/" | head -50
+          echo "== bootstrap/cache"; curl -s "$U/bootstrap/cache/"
+          echo "== storage/logs"; curl -s "$U/storage/logs/"
+          curl -s "$U/storage/logs/laravel.log" -o l.log || true
+          echo "== erreurs (fin)"; grep -E "^\[20" l.log | tail -15 | cut -c1-600
+          echo "== error_log ?"; curl -s "$U/error_log" | tail -20; curl -s "$U/public/error_log" | tail -20
+          echo "== index.php"; curl -s "$U/public/index.php" | head -30
+          echo "== installed.php taille"; curl -s "$U/vendor/composer/installed.php" | wc -c; curl -s "$U/vendor/composer/installed.php" | tail -3
+          echo "== .env (clés seulement)"; curl -s "$U/.env" | cut -d= -f1 | tr '\n' ' '
