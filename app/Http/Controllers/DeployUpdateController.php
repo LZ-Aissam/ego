@@ -40,10 +40,12 @@ class DeployUpdateController
 
         $output = '';
         try {
-            Artisan::call('migrate', ['--force' => true]);
-            $output = Artisan::output();
-            Artisan::call('db:seed', ['--class' => ExerciseSeeder::class, '--force' => true]);
-            $output .= Artisan::output();
+            // Sortie dans un tampon à nous : une migration qui appelle elle-même db:seed vide Artisan::output().
+            $buffer = new \Symfony\Component\Console\Output\BufferedOutput;
+            Artisan::call('migrate', ['--force' => true], $buffer);
+            $output = $buffer->fetch();
+            Artisan::call('db:seed', ['--class' => ExerciseSeeder::class, '--force' => true], $buffer);
+            $output .= $buffer->fetch();
         } catch (\Throwable $e) {
             // Derrière le code de déploiement : la vraie erreur, sinon une 500 muette (pas de SSH pour lire les journaux).
             report($e);
