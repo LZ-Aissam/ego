@@ -57,6 +57,7 @@ class StrengthDashboard extends Component
             'weights' => $this->weights($user),
             'pains' => $user->exerciseNotes()->with('exercise')->whereNotNull('pain_zone')
                 ->where('created_at', '>=', now()->subDays(ExerciseNote::PAIN_DAYS))->latest('id')->get(),
+            'nutrition' => $this->nutrition($user, $today),
             'readiness' => $user->workouts()->where('finished_at', '>=', $today->copy()->subDays(29))->whereNotNull('readiness')
                 ->pluck('readiness')->countBy()->all(),
         ]);
@@ -121,6 +122,21 @@ class StrengthDashboard extends Component
             ->get(['exercises.primary_muscles'])
             ->map(fn ($r) => (json_decode($r->primary_muscles ?? '[]', true) ?: ['autre'])[0])
             ->countBy()->sortDesc()->all();
+    }
+
+    /** Protéines et compléments sur les 7 derniers jours (jours non saisis comptés à 0 : rien n'est deviné). */
+    private function nutrition(User $user, Carbon $today): array
+    {
+        $logs = $user->nutritionLogs()->where('date', '>=', $today->copy()->subDays(6)->toDateString())->get();
+        $tracked = $user->supplements ?? [];
+
+        return [
+            'target' => \App\Models\NutritionLog::proteinTarget($user->weight_kg),
+            'logged' => $logs->where('protein_g', '>', 0)->count(),
+            'average' => $logs->where('protein_g', '>', 0)->isEmpty() ? null : (int) round($logs->where('protein_g', '>', 0)->avg('protein_g')),
+            'supplements' => collect($tracked)->filter(fn ($k) => isset(\App\Models\NutritionLog::SUPPLEMENTS[$k]))
+                ->mapWithKeys(fn ($k) => [\App\Models\NutritionLog::SUPPLEMENTS[$k][0] => $logs->filter(fn ($l) => in_array($k, $l->taken ?? [], true))->count()])->all(),
+        ];
     }
 
     /** Pesées : dernière valeur et moyenne glissante sur les 3 dernières (seulement avec 3 pesées ou plus). */
