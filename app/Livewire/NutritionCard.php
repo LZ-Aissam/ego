@@ -6,7 +6,7 @@ use App\Game\GameDay;
 use App\Models\NutritionLog;
 use Livewire\Component;
 
-/** Nutrition du jour sur l'accueil : protéines vers l'objectif (2 g/kg) et compléments choisis, cochés jour par jour. */
+/** Nutrition du jour sur l'accueil : protéines vers l'objectif (2 g/kg) et compléments choisis, cochés jour par jour (remis à zéro chaque jour de jeu). */
 class NutritionCard extends Component
 {
     /** Saisie libre de grammes de protéines. */
