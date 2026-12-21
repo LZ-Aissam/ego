@@ -100,7 +100,7 @@
                             <p class="mt-1 text-sm text-mist" x-show="current.isBodyweight">Poids du corps — indique la charge ajoutée (0 si aucune).</p>
                             <p class="sys-num mt-1 text-xs font-bold uppercase tracking-wider text-amber" x-show="recordText(current)" x-text="'🏆 ' + recordText(current)"></p>
                             <p class="mt-2 border-l-2 border-alert bg-alert/10 px-3 py-1.5 text-sm" x-show="current.pain"
-                               x-text="current.pain ? 'Douleur ' + current.pain.zone.toLowerCase() + ' signalée le ' + current.pain.date + ' : échauffe-toi bien, réduis l’amplitude, ou remplace l’exercice.' : ''"></p>
+                               x-text="current.pain ? 'Douleur ' + current.pain.zone.toLowerCase() + (current.pain.level !== null && current.pain.level !== undefined ? ' (' + current.pain.level + '/10)' : '') + ' signalée le ' + current.pain.date + ' : échauffe-toi bien, réduis l’amplitude, ou remplace l’exercice.' + (current.pain.blocks ? ' Pas de hausse de charge tant qu’elle dure. Forte, nouvelle ou plus de 2 semaines : fais-la évaluer par un professionnel de santé.' : '') : ''"></p>
                             <p class="mt-1 text-sm text-mist" x-show="current.lastNote" x-text="current.lastNote ? 'Ta note du ' + current.lastNote.date + ' · ' + current.lastNote.text : ''"></p>
                         </div>
 
@@ -166,6 +166,11 @@
                                     <template x-for="[zone, label] in Object.entries(boot.painZones ?? {})" :key="zone">
                                         <button type="button" class="sys-chip" :class="{ 'sys-chip--active !border-alert !text-alert': current.painZone === zone }" @click="pain(zone)" x-text="label"></button>
                                     </template>
+                                </div>
+                                <div class="mt-2" x-show="current.painZone">
+                                    <label class="sys-label flex justify-between"><span>Intensité</span><span class="sys-num text-alert" x-text="(current.painLevel ?? 3) + ' / 10'"></span></label>
+                                    <input type="range" min="0" max="10" step="1" class="w-full accent-[#ff6b6b]" :value="current.painLevel ?? 3" @input="painLevel($event.target.value)">
+                                    <p class="mt-1 text-xs text-steel">À partir de 3/10, plus aucune hausse de charge sur cet exercice pendant 14 jours.</p>
                                 </div>
                             </div>
                             <div x-show="!current.sets.length && alternativesOfCurrent.length">

@@ -217,6 +217,19 @@ final class LoadPrescriber
         return $exercise->is_bodyweight ? $this->clampAdded(StrengthMath::addedLoadAt($load, $bodyweight)) : $load;
     }
 
+    /** Charge de la série de la vague pour une semaine donnée du cycle (lest au poids du corps, 0 au plus bas). */
+    public function waveLoadForWeek(User $user, Exercise $exercise, int $week): ?float
+    {
+        $bodyweight = $this->waveBodyweight($user, $exercise);
+        $tm = $this->trainingMax($user, $exercise);
+        if ($bodyweight === null || $tm === null) {
+            return null;
+        }
+        $load = max(2.5, floor($tm * Cycle::WAVE[$week][0] / 2.5) * 2.5);
+
+        return $exercise->is_bodyweight ? max(0.0, StrengthMath::addedLoadAt($load, $bodyweight)) : $load;
+    }
+
     /** Training Max de la vague : celui enregistré, sinon tm_ratio × le 1RM estimé de référence. */
     public function trainingMax(User $user, Exercise $exercise, ?int $exceptWorkout = null): ?float
     {
@@ -517,9 +530,23 @@ final class LoadPrescriber
         $quest = $user->quests()->where('type', 'training')->where('date', GameDay::of($workout->finished_at)->toDateString())->first();
         $todayIntents = $quest ? collect($quest->objectives)->groupBy('exercise_id')->map(fn (Collection $o) => $o->pluck('intent')->all()) : null;
 
+        // Douleur signalée (3/10 ou plus, 14 derniers jours) : aucune hausse sur ces exercices, sans rien baisser non plus.
+        $painIds = \App\Models\ExerciseNote::blockedExerciseIds($user->id, $workout->finished_at);
+        $painNoted = [];
+        $painHold = function (Exercise $exercise) use (&$notes, &$painNoted) {
+            if (! isset($painNoted[$exercise->id])) {
+                $painNoted[$exercise->id] = true;
+                $notes[] = \App\Support\SystemMessage::painHold($exercise->name);
+            }
+        };
+
         foreach ($lines->where('intent', 'wave')->keyBy('exercise_id') as $exerciseId => $wave) {
             // Jour sans vague pour cet exercice (tractions explosives à 0 kg) : ses séries ne jugent pas la vague.
             if ($todayIntents !== null && ! in_array('wave', $todayIntents[$exerciseId] ?? [], true)) {
+                continue;
+            }
+            if (isset($bySets[$exerciseId]) && in_array((int) $exerciseId, $painIds, true)) {
+                $painHold($wave->exercise);
                 continue;
             }
             if (isset($bySets[$exerciseId]) && $note = $this->progressWave($user, $wave, $bySets[$exerciseId], $workout)) {
@@ -598,7 +625,9 @@ final class LoadPrescriber
                 $e1rm = $kept->max(fn (WorkoutSet $s) => ($s->weight_kg + $bodyweight) * (1 + $s->reps / 30));
                 $raised = $this->loadAt($user, $line->exercise, 'max', $e1rm * $this->maxPct($line->reps_max));
                 $load->fail_streak = 0;
-                if ($raised !== null && $raised > (float) $load->target_kg) {
+                if (in_array((int) $exerciseId, $painIds, true)) {
+                    $painHold($line->exercise);
+                } elseif ($raised !== null && $raised > (float) $load->target_kg) {
                     $load->target_kg = $raised;
                     $notes[] = \App\Support\SystemMessage::loadUp($line->exercise->name, $load->target_kg);
                 }
@@ -640,7 +669,9 @@ final class LoadPrescriber
             } elseif ($kept->count() >= $line->sets && $kept->every(fn (WorkoutSet $s) => $s->reps >= $line->reps_max)) {
                 // Ressenti : une série « limite » garde la charge, tout « facile » double la hausse.
                 $load->fail_streak = 0;
-                if (! $kept->contains('effort', Effort::LIMIT)) {
+                if (in_array((int) $exerciseId, $painIds, true)) {
+                    $painHold($line->exercise);
+                } elseif (! $kept->contains('effort', Effort::LIMIT)) {
                     $step = (float) (config('training.increments.'.$line->exercise->slug) ?? ($small ? 1.0 : (in_array($line->slot, self::LOWER_BODY_SLOTS, true) ? 5.0 : 2.5)));
                     $load->target_kg += $kept->every(fn (WorkoutSet $s) => $s->effort === Effort::EASY) ? 2 * $step : $step;
                     $notes[] = \App\Support\SystemMessage::loadUp($line->exercise->name, $load->target_kg);

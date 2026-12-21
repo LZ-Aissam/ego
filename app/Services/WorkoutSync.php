@@ -58,6 +58,7 @@ final class WorkoutSync
                 $user->exerciseNotes()->create([
                     'workout_id' => $workout->id, 'exercise_id' => (int) $note['exercise_id'],
                     'text' => $text === '' ? null : mb_substr($text, 0, 280), 'pain_zone' => $note['pain_zone'] ?? null,
+                    'pain_level' => empty($note['pain_zone']) || ! isset($note['pain_level']) ? null : (int) $note['pain_level'],
                 ]);
             }
 

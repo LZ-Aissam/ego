@@ -19,6 +19,7 @@ use App\Livewire\Profile;
 use App\Livewire\ProgramPage;
 use App\Livewire\Progress;
 use App\Livewire\Records;
+use App\Livewire\StrengthDashboard;
 use App\Livewire\WorkoutShow;
 use Illuminate\Support\Facades\Route;
 
@@ -43,10 +44,12 @@ Route::middleware(['auth', SyncQuests::class])->group(function () {
     Route::get('/history', History::class)->name('history');
     Route::get('/history/{workout}', WorkoutShow::class)->name('history.show');
     Route::get('/records', Records::class)->name('records');
+    Route::get('/bilan', StrengthDashboard::class)->name('bilan');
     Route::get('/maison', HomeGamesPage::class)->name('home-games');
     Route::get('/progress/{exercise}', Progress::class)->name('progress');
     Route::get('/profile', Profile::class)->name('profile');
     Route::get('/profile/series.csv', \App\Http\Controllers\TrainingExportController::class)->name('profile.export');
+    Route::get('/profile/prochaines-seances.md', \App\Http\Controllers\UpcomingSessionsExportController::class)->name('profile.upcoming');
     Route::post('/workouts/sync', WorkoutSyncController::class)->name('workouts.sync');
     Route::post('/logout', LogoutController::class)->name('logout');
 });
