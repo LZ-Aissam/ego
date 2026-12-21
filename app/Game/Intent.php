@@ -14,10 +14,13 @@ final class Intent
         'wave' => ['icon' => '🌊', 'label' => 'VAGUE', 'pct' => null, 'cue' => 'Série de la vague : le plus de répétitions propres possible en gardant 1 répétition en réserve, au moins l\'objectif du jour. Propre = descente en 1 à 2 s, barre posée sur la poitrine sans rebond (marque une demi-seconde d\'arrêt), pas d\'élan des jambes au militaire ; arrête quand la barre ralentit franchement et ne compte que les répétitions propres. Plus tu en fais, plus ton max monte. Si elle est Limite, fais une série de moins derrière.'],
         'backoff' => ['icon' => '🔁', 'label' => 'SUITE', 'pct' => null, 'cue' => 'Même mouvement un peu plus léger : répétitions propres et rapides, sans aller à l\'échec.'],
         'volume' => ['icon' => '📦', 'label' => 'VOLUME', 'pct' => 0.70, 'cue' => 'Charge moyenne, toutes les répétitions propres : la base de ta force, sans aller à l\'échec.'],
+        // V2 : deuxième exposition lourde sans maximum, et couché avec pause (sur le 1RM estimé de référence).
+        'heavy' => ['icon' => '🏋', 'label' => 'LOURD 80 %', 'pct' => 0.80, 'cue' => 'Lourd mais propre : chaque répétition rapide, garde 2 répétitions en réserve. Aucun maximum aujourd\'hui.'],
+        'pause' => ['icon' => '⏸', 'label' => 'PAUSE', 'pct' => 0.70, 'cue' => 'Marque 1 seconde d\'arrêt immobile sur la poitrine à chaque répétition, puis pousse le plus vite possible.'],
         'mass' => ['icon' => '🧱', 'label' => 'MASSE', 'pct' => null, 'cue' => 'Contrôle la descente, tension continue.'],
     ];
 
-    public const KEYS = ['speed', 'max', 'explosive', 'top', 'wave', 'backoff', 'volume', 'mass'];
+    public const KEYS = ['speed', 'max', 'explosive', 'top', 'wave', 'backoff', 'volume', 'heavy', 'pause', 'mass'];
 
     public const ADVICE = 'Corps sec : vise 1,8 à 2 g de protéines par kg et un léger déficit si tu veux sécher.';
 

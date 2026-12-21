@@ -67,7 +67,10 @@ final class WorkoutSync
                     'position' => $index + 1,
                     'weight_kg' => (float) $set['weight_kg'],
                     'reps' => (int) $set['reps'],
-                    'effort' => $set['effort'] ?? null,
+                    // RIR donné : il fixe aussi l'ancien ressenti (facile · dur · limite) lu par la progression.
+                    'effort' => $set['effort'] ?? \App\Game\Effort::fromRir(isset($set['rir']) ? (int) $set['rir'] : null),
+                    'rir' => isset($set['rir']) ? (int) $set['rir'] : null,
+                    'speed' => $set['speed'] ?? null,
                     'done_at' => $this->localTime($set['done_at']),
                 ]);
             }

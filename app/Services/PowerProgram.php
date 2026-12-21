@@ -20,6 +20,10 @@ final class PowerProgram
         // Comme les autres objectifs avec leur exercice de bras : 6, 7 ou 8 exercices par séance.
         $limit = (ProgramGenerator::SLOTS_BY_LEVEL[$params['level']] ?? 5) + 1;
         $weeks = ($params['upper_only'] ?? false) && isset($templates['weeks_upper']) ? $templates['weeks_upper'] : $templates['weeks'];
+        // Version 2 du programme (choisie sur place, la V1 reste en copie) : ses séances quand elle existe pour ce nombre de jours.
+        if (($params['version'] ?? 1) >= 2 && ($params['upper_only'] ?? false) && isset($templates['weeks_upper_v2'][$params['days']])) {
+            $weeks = $templates['weeks_upper_v2'];
+        }
         $days = [];
 
         foreach ($weeks[$params['days']] as $key) {
@@ -89,7 +93,7 @@ final class PowerProgram
                 'speed' => [...$item, 'intent' => 'explosive'],
                 // Vague, suite et volume se règlent en charge : au poids du corps, des séries en répétitions.
                 'wave' => [...$item, 'intent' => 'mass', 'reps_min' => 5, 'reps_max' => 8],
-                'backoff', 'volume' => [...$item, 'intent' => 'mass'],
+                'backoff', 'volume', 'heavy', 'pause' => [...$item, 'intent' => 'mass'],
                 default => $item,
             };
         }

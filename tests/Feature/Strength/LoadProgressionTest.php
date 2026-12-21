@@ -58,13 +58,13 @@ it('consolide sans changer quand la plage n\'est pas finie', function () {
     expect(target($this->user, $sq))->toBe([60.0, 0]);
 });
 
-it('décharge de 10 % après deux séances d\'échec', function () {
+it('décharge de 5 % après deux séances d\'échec (V2)', function () {
     $sq = $this->squat->exercise_id;
     lift($this->user, [[$sq, 60, 8], [$sq, 60, 5]]);
     expect(target($this->user, $sq))->toBe([60.0, 1]);
 
     $notes = lift($this->user, [[$sq, 60, 4]]);
-    expect(target($this->user, $sq))->toBe([55.0, 0])
+    expect(target($this->user, $sq))->toBe([57.5, 0])
         ->and($notes[0]['title'])->toBe('DÉCHARGE');
 });
 

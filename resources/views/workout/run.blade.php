@@ -222,11 +222,24 @@
                x-text="!current ? '' : state.justAdvanced ? 'Exercice suivant : ' + current.name : (current.target ? 'Série ' + Math.min(current.sets.length + 1, current.target.sets) + '/' + current.target.sets + ' · ' : '') + current.name + ' · ' + formatKg(Number(String(current.draft.weightKg).replace(',', '.')) || 0) + ' × ' + current.draft.reps"></p>
             {{-- Ressenti de la série lourde : il règle la prochaine hausse de charge --}}
             <div class="w-full max-w-xs" x-show="effortPending">
-                <p class="sys-label mb-2">Cette série lourde ?</p>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3" @click="rate('easy')">Facile</button>
-                    <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3" @click="rate('hard')">Dur</button>
-                    <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3 !text-alert" @click="rate('limit')">Limite</button>
+                <p class="sys-label mb-1">Répétitions encore possibles ?</p>
+                <p class="mb-2 text-xs text-steel">0 = aucune de plus · 1 = difficile · 2 = maîtrisé · 3 = facile · 4+ = très facile</p>
+                <div class="grid grid-cols-5 gap-2">
+                    <button type="button" class="sys-btn sys-btn--ghost !px-1 !py-3 !text-alert" @click="rate(0)">0</button>
+                    <button type="button" class="sys-btn sys-btn--ghost !px-1 !py-3" @click="rate(1)">1</button>
+                    <button type="button" class="sys-btn sys-btn--ghost !px-1 !py-3" @click="rate(2)">2</button>
+                    <button type="button" class="sys-btn sys-btn--ghost !px-1 !py-3" @click="rate(3)">3</button>
+                    <button type="button" class="sys-btn sys-btn--ghost !px-1 !py-3" @click="rate(4)">4+</button>
+                </div>
+            </div>
+            {{-- Qualité de vitesse d'une série explosive ou de vitesse : à l'œil, pas de m/s sans capteur --}}
+            <div class="w-full max-w-xs" x-show="speedPending">
+                <p class="sys-label mb-2">Vitesse de cette série ?</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3" @click="rateSpeed('very_fast')">Très rapide</button>
+                    <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3" @click="rateSpeed('fast')">Rapide</button>
+                    <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3" @click="rateSpeed('slowing')">Ça ralentit</button>
+                    <button type="button" class="sys-btn sys-btn--ghost !px-2 !py-3 !text-alert" @click="rateSpeed('slow')">Lent</button>
                 </div>
             </div>
             <p class="max-w-xs text-sm text-amber" x-show="restHint" x-text="restHint"></p>

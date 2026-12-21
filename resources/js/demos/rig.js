@@ -429,6 +429,27 @@ const FAMILIES = {
         },
     },
 
+    // Isométriques à la barre, de face : suspension active (les épaules s'abaissent, le corps monte un peu)
+    // et maintien menton au-dessus de la barre (montée puis tenue en haut).
+    hang: {
+        segments: [['Mise en place', 700], ['Tenue', 2200], ['Relâche contrôlé', 700], ['Repos', 400]],
+        pose(t, v) {
+            const y = v === 'top' ? lerp(-148, -166, t) : lerp(-126, -140, t);
+            const shR = [18, y], shL = [-18, y];
+            const hipR = [9, y + 50], hipL = [-9, y + 50];
+            const legs = (side) => {
+                const hip = side > 0 ? hipR : hipL;
+                const knee = [hip[0] + side * 1, hip[1] + 40];
+                return [hip, knee, [knee[0] + side * 1, knee[1] + 39]];
+            };
+            return scene(
+                { legR: legs(1), legL: legs(-1), torso: [hipL, hipR, shR, shL, hipL],
+                  armR: ik(shR, [26, -182], L.upper, L.fore, 1), armL: ik(shL, [-26, -182], L.upper, L.fore, -1) },
+                [0, y - 20], [], [line([-60, -182], [60, -182])], [], 'Vue de face',
+            );
+        },
+    },
+
     legRaise: {
         segments: [['Montée des jambes', 1000], ['Contraction', 400], ['Descente contrôlée', 1500], ['Jambes tendues', 400]],
         pose(t) {
@@ -766,6 +787,8 @@ export const DEMOS = {
     'wrist-curl': ['wrist', 'flex'],
     'wrist-extension': ['wrist', 'ext'],
     'farmer-walk': ['carry'],
+    'dead-hang': ['hang', 'dead'],
+    'pull-up-hold': ['hang', 'top'],
     'triceps-pushdown': ['pushdown'],
     'overhead-dumbbell-extension': ['overheadExt'],
     'skull-crusher': ['skull'],
@@ -795,6 +818,7 @@ const GRIPS = {
     'barbell-curl': 'curl', 'dumbbell-curl': 'curl', 'cable-curl': 'curl', 'hammer-curl': 'neutral',
     'incline-dumbbell-curl': 'curl', 'concentration-curl': 'curl',
     'reverse-curl': 'reverse', 'wrist-curl': 'curl', 'wrist-extension': 'reverse', 'farmer-walk': 'neutral',
+    'dead-hang': 'pronation', 'pull-up-hold': 'pronation',
     'dumbbell-shoulder-press': 'pronation', 'arnold-press': 'arnold',
 };
 

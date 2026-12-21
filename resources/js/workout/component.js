@@ -1,6 +1,6 @@
 import {
-    addExercise, addRest, adjustDraft, allTargetsDone, closeStale, createStore, effortPending, finishWorkout, goTo, hasSets,
-    isResting, logSet, newWorkout, rateLastSet, removeLastSet, replaceExercise, restProgress, setNote, setPain, setReadiness, skipExercise, skipRest, toNumber, uuid,
+    addExercise, addRest, adjustDraft, allTargetsDone, closeStale, createStore, effortFromRir, effortPending, finishWorkout, goTo, hasSets,
+    isResting, logSet, newWorkout, rateLastSet, rateSpeed, speedPending, removeLastSet, replaceExercise, restProgress, setNote, setPain, setReadiness, skipExercise, skipRest, toNumber, uuid,
 } from './store';
 import { RAMP_INTENTS, platesText, repsToBeat, warmupRamp } from './plates';
 import { collectNotifications, flushPending, sendWorkout } from './sync';
@@ -211,13 +211,31 @@ export default function workout() {
             return effortPending(this.state);
         },
 
+        get speedPending() {
+            return speedPending(this.state);
+        },
+
+        /**
+         * Qualité de vitesse d'une série explosive ou de vitesse. La vitesse passe avant la charge :
+         * ça ralentit, on garde ; c'est lent, on arrête l'exercice ou on baisse la charge. Jamais de hausse automatique.
+         */
+        rateSpeed(speed) {
+            rateSpeed(this.state, speed);
+            this.restHint = {
+                slowing: 'Ça ralentit : garde cette charge. Si la prochaine série ralentit encore, arrête cet exercice.',
+                slow: 'Lent : arrête les séries restantes de cet exercice, ou baisse la charge de 10 %. La vitesse passe avant tout.',
+            }[speed] ?? '';
+        },
+
         /**
          * Ressenti de la série lourde. Limite : 60 s de repos en plus pour récupérer. Facile en force max, des séries
          * restent : 2,5 kg de plus pour la suivante.
          */
-        rate(effort) {
+        rate(rated) {
             const at = this.state.lastLogged;
-            rateLastSet(this.state, effort);
+            rateLastSet(this.state, rated);
+            // RIR (0 à 4 et +) ou ancien ressenti : les mêmes conseils s'appliquent.
+            const effort = typeof rated === 'number' ? effortFromRir(rated) : rated;
             const ex = at ? this.state.exercises[at.exercise] : null;
             if (!ex) return;
             if (effort === 'limit' && this.state.restEndsAt) {

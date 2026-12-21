@@ -89,3 +89,10 @@ it('jamais d\'assistance en semaine allégée : le poids du corps suffit pour r�
     expect($this->prescriber->assistanceFor($this->user->fresh(), $pullUp, 'wave', 5, Carbon::parse('2026-11-16')))->toBeNull()
         ->and($this->prescriber->assistanceFor($this->user->fresh(), $pullUp, 'backoff', 5, Carbon::parse('2026-11-16')))->toBeNull();
 });
+
+it('le lourd à 80 % est lui aussi allégé en semaine de récupération', function () {
+    $bench = ($this->slug)('bench-press');
+
+    expect($this->prescriber->prescriptionFor($this->user->fresh(), $bench, 'heavy', 3, Carbon::parse('2026-11-09')))->toBe(80.0)   // 100 × 0,8
+        ->and($this->prescriber->prescriptionFor($this->user->fresh(), $bench, 'heavy', 3, Carbon::parse('2026-11-16')))->toBe(62.5); // 80 × 0,8 = 64
+});

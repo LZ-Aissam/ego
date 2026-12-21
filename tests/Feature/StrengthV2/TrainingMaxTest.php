@@ -110,3 +110,11 @@ it('chaque changement de max est journalisé avec avant et après', function () 
         ->and($log->e1rm_after)->toBe(101.3)
         ->and($log->reason)->toContain('vague');
 });
+
+it('microcharges réglables : le cran de fin de vague suit l\'incrément de l\'exercice', function () {
+    config(['training.increments.bench-press' => 1.0]);
+    $this->travelTo(Carbon::parse('2026-11-09 08:00'));
+    $this->prescriber->progress($this->user, v2Bench($this->user, '2026-11-09', [[85, 2, 'hard']]));
+
+    expect(($this->max)()->trainingMax())->toBe(91.0);
+});

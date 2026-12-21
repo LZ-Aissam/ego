@@ -7,13 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkoutSet extends Model
 {
-    protected $fillable = ['exercise_id', 'position', 'weight_kg', 'reps', 'effort', 'done_at'];
+    protected $fillable = ['exercise_id', 'position', 'weight_kg', 'reps', 'effort', 'rir', 'speed', 'done_at'];
 
     protected function casts(): array
     {
         return [
             'weight_kg' => 'float',
             'reps' => 'integer',
+            'rir' => 'integer',
             'position' => 'integer',
             'done_at' => 'datetime',
         ];

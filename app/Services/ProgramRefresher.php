@@ -63,7 +63,7 @@ final class ProgramRefresher
         $params = $program->params;
         $generated = $this->generator->generate([
             'level' => $params['level'], 'goal' => $params['goal'], 'days' => $program->days->count(), 'equipment' => $params['equipment'],
-            'upper_only' => $params['upper_only'] ?? false, 'no_belt' => $params['no_belt'] ?? false,
+            'upper_only' => $params['upper_only'] ?? false, 'no_belt' => $params['no_belt'] ?? false, 'version' => $params['version'] ?? 1,
         ], Exercise::all());
         if (count($generated['days']) !== $program->days->count()) {
             return false;
