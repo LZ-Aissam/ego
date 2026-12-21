@@ -38,10 +38,18 @@ class DeployUpdateController
             return $this->page('<p class="err">Code invalide.</p>', 403);
         }
 
-        Artisan::call('migrate', ['--force' => true]);
-        $output = Artisan::output();
-        Artisan::call('db:seed', ['--class' => ExerciseSeeder::class, '--force' => true]);
-        $output .= Artisan::output();
+        $output = '';
+        try {
+            Artisan::call('migrate', ['--force' => true]);
+            $output = Artisan::output();
+            Artisan::call('db:seed', ['--class' => ExerciseSeeder::class, '--force' => true]);
+            $output .= Artisan::output();
+        } catch (\Throwable $e) {
+            // Derrière le code de déploiement : la vraie erreur, sinon une 500 muette (pas de SSH pour lire les journaux).
+            report($e);
+
+            return $this->page('<p class="err">ÉCHEC DE LA MISE À JOUR</p><pre>'.e(trim($output."\n".$e->getMessage())).'</pre>', 500);
+        }
 
         return $this->page('<p class="ok">BASE À JOUR</p><pre>'.e(trim($output)).'</pre>');
     }

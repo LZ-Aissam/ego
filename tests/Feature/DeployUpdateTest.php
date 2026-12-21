@@ -49,3 +49,20 @@ it('exporte les données de jeu sans les secrets des joueurs', function () {
         ->and($tables['users'][0])->not->toHaveKeys(['password', 'remember_token'])
         ->and($tables)->not->toHaveKeys(['sessions', 'cache', 'jobs', 'password_reset_tokens']);
 });
+
+it('montre la vraie erreur quand une migration échoue (derrière le code)', function () {
+    config(['app.deploy_token' => 'secret-de-test', 'app.debug' => false]);
+    \Illuminate\Support\Facades\Artisan::shouldReceive('call')->andThrow(new RuntimeException('Duplicate column name tm_kg'));
+
+    $this->post('/systeme/maj', ['token' => 'secret-de-test'])->assertStatus(500)->assertSee('ÉCHEC')->assertSee('Duplicate column name tm_kg');
+});
+
+it('la migration du journal des max se rejoue sans erreur après un échec à moitié', function () {
+    $migration = require database_path('migrations/2026_12_21_000100_create_exercise_max_logs.php');
+    \Illuminate\Support\Facades\Schema::dropIfExists('exercise_max_logs');      // colonne tm_kg présente, table absente
+
+    $migration->up();
+
+    expect(\Illuminate\Support\Facades\Schema::hasTable('exercise_max_logs'))->toBeTrue()
+        ->and(\Illuminate\Support\Facades\Schema::hasColumn('exercise_maxes', 'tm_kg'))->toBeTrue();
+});

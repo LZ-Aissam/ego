@@ -9,9 +9,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('exercise_maxes', function (Blueprint $table) {
-            $table->decimal('tm_kg', 6, 1)->nullable()->after('e1rm_kg');
-        });
+        // Rejouable : sans transaction sur le schéma (MySQL), un premier passage peut s'être arrêté à moitié.
+        if (! Schema::hasColumn('exercise_maxes', 'tm_kg')) {
+            Schema::table('exercise_maxes', function (Blueprint $table) {
+                $table->decimal('tm_kg', 6, 1)->nullable()->after('e1rm_kg');
+            });
+        }
+        if (Schema::hasTable('exercise_max_logs')) {
+            return;
+        }
 
         Schema::create('exercise_max_logs', function (Blueprint $table) {
             $table->id();
