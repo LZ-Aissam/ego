@@ -38,7 +38,7 @@ final class CalibrationPlan
             foreach ($slots as $slot) {
                 // Un exercice chargé du programme d'abord (il fixe les charges), sinon un au poids du corps.
                 // Les mouvements principaux d'abord (🏆, 🌊, 🔥, ⚡, 📦 : les gros mouvements, même faits légers), avant les accessoires.
-                $inSlot = $lines->where('slot', $slot)->sortBy(fn ($line) => in_array($line->intent, ['top', 'wave', 'max', 'speed', 'volume'], true) ? 0 : 1);
+                $inSlot = $lines->where('slot', $slot)->sortBy(fn ($line) => in_array($line->intent, ['top', 'wave', 'max', 'speed', 'volume', 'heavy'], true) ? 0 : 1);
                 $exercise = ($inSlot->first(fn ($line) => ! $line->exercise->is_bodyweight) ?? $inSlot->first())?->exercise
                     ?? $this->generator->candidates($slot, $equipment, $library)->first();
                 if ($exercise && ! $picked->contains('id', $exercise->id)) {

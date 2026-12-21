@@ -819,4 +819,26 @@ return [
         ],
         'mistake' => 'Écarter les coudes : les épaules prennent le relais du triceps.',
     ],
+    'dead-hang' => [
+        'muscles' => 'Avant-bras (grip), dos, coiffe des rotateurs',
+        'tempo' => 'Tenue immobile · 20 à 40 s',
+        'steps' => [
+            'Suspends-toi à la barre, mains à la largeur des épaules, bras tendus.',
+            'Engage les épaules : tire-les vers le bas, loin des oreilles, sans plier les coudes.',
+            'Tiens immobile en serrant la barre, gainage serré, sans te balancer.',
+            'Note les secondes tenues comme répétitions ; arrête avant que la prise lâche.',
+        ],
+        'mistake' => 'Rester épaules relâchées collées aux oreilles : tout le poids passe dans les ligaments.',
+    ],
+    'pull-up-hold' => [
+        'muscles' => 'Dos, biceps, tendons du coude et de l\'épaule',
+        'tempo' => 'Tenue immobile en haut · 5 à 10 s',
+        'steps' => [
+            'Monte en traction stricte jusqu\'à avoir le menton au-dessus de la barre.',
+            'Tiens immobile en haut, coudes serrés, poitrine vers la barre, sans pencher la tête.',
+            'Redescends lentement en 3 à 4 secondes quand la tenue est finie.',
+            'Note les secondes tenues comme répétitions ; garde 2 à 3 secondes en réserve.',
+        ],
+        'mistake' => 'Tendre le cou pour passer le menton : la tenue doit venir des bras et du dos.',
+    ],
 ];

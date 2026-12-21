@@ -123,13 +123,24 @@ export function allTargetsDone(state) {
 
 // Séries lourdes dont le ressenti (facile · dur · limite) règle la hausse de charge ; la série de la vague « Limite »
 // et ratée fait redescendre son max.
-export const RATED_INTENTS = ['wave', 'top', 'max'];
+export const RATED_INTENTS = ['wave', 'top', 'max', 'heavy'];
+
+// Séries explosives et de vitesse : on note la qualité de vitesse (à l'œil), jamais une charge à battre.
+export const SPEED_INTENTS = ['explosive', 'speed'];
+export const SPEEDS = ['very_fast', 'fast', 'slowing', 'slow'];
+
+/** Répétitions en réserve → ancien ressenti (gardé pour l'historique et la progression). */
+export function effortFromRir(rir) {
+    if (rir === null || rir === undefined) return null;
+    return rir >= 3 ? 'easy' : rir >= 1 ? 'hard' : 'limit';
+}
 
 export function logSet(state, nowMs) {
     const ex = current(state);
     if (!ex || isResting(state, nowMs)) return state;
     ex.skipped = false;                                                           // une série posée sur un exercice passé le réactive
     state.lastLogged = RATED_INTENTS.includes(ex.intent) ? { exercise: state.currentIndex, set: ex.sets.length } : null;
+    state.lastFast = SPEED_INTENTS.includes(ex.intent) ? { exercise: state.currentIndex, set: ex.sets.length } : null;
     ex.sets.push({
         weightKg: Math.max(0, round2(toNumber(ex.draft.weightKg))),
         reps: Math.max(1, Math.round(toNumber(ex.draft.reps))),
@@ -151,6 +162,7 @@ export function logSet(state, nowMs) {
 export function removeLastSet(state) {
     current(state)?.sets.pop();
     state.lastLogged = null;
+    state.lastFast = null;
     return state;
 }
 
@@ -164,9 +176,32 @@ export function effortPending(state) {
     return set !== null && !set.effort;
 }
 
-export function rateLastSet(state, effort) {
+/** Ressenti de la dernière série lourde : un RIR (0 à 4 = « 4 et + ») ou, pour l'ancien format, facile · dur · limite. */
+export function rateLastSet(state, effortOrRir) {
     const set = lastLoggedSet(state);
-    if (set) set.effort = effort;
+    if (!set) return state;
+    if (typeof effortOrRir === 'number') {
+        set.rir = effortOrRir;
+        set.effort = effortFromRir(effortOrRir);
+    } else {
+        set.effort = effortOrRir;
+    }
+    return state;
+}
+
+function lastFastSet(state) {
+    const at = state.lastFast;
+    return at ? state.exercises[at.exercise]?.sets[at.set] ?? null : null;
+}
+
+export function speedPending(state) {
+    const set = lastFastSet(state);
+    return set !== null && !set.speed;
+}
+
+export function rateSpeed(state, speed) {
+    const set = lastFastSet(state);
+    if (set && SPEEDS.includes(speed)) set.speed = speed;
     return state;
 }
 
@@ -200,7 +235,7 @@ export function hasSets(state) {
 }
 
 // Intentions lourdes allégées un jour « fatigué » : la base de la séance, pas les accessoires.
-export const HEAVY_INTENTS = ['wave', 'backoff', 'top', 'max', 'volume'];
+export const HEAVY_INTENTS = ['wave', 'backoff', 'top', 'max', 'volume', 'heavy', 'pause'];
 export const LOW_READINESS_FACTOR = 0.95;
 
 /**
@@ -269,6 +304,8 @@ export function toPayload(state, finishedAtIso) {
             reps: set.reps,
             done_at: set.doneAt,
             ...(set.effort ? { effort: set.effort } : {}),
+            ...(Number.isInteger(set.rir) ? { rir: set.rir } : {}),
+            ...(set.speed ? { speed: set.speed } : {}),
         }))),
     };
 }

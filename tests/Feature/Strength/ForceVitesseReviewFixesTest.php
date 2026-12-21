@@ -56,7 +56,7 @@ it('décharge la force max après deux échecs, sans compter les séances de vit
 
     $this->prescriber->progress($this->user, benchSession($this->user, 87.5, 1, 5));
     $this->prescriber->progress($this->user, benchSession($this->user, 87.5, 1, 5));
-    expect($this->prescriber->prescriptionFor($this->user, $this->bench, 'max', 3))->toBe(80.0);
+    expect($this->prescriber->prescriptionFor($this->user, $this->bench, 'max', 3))->toBe(82.5);   // V2 : −5 % (87,5 × 0,95 = 83,1)
 });
 
 it('ne fait pas chuter la charge d\'un exercice non calibré après une séance légère', function () {

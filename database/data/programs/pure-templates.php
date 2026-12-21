@@ -181,6 +181,68 @@ return [
             // Grip lourd : les « répétitions » sont des secondes de marche.
             ['forearms', null, 3, 20, 30, 90, ['farmer-walk']],
         ]],
+        // V2 (7 jours, sans jambes) : chaque mouvement prioritaire revient deux fois par rotation (couché lourd + 80 %,
+        // militaire lourd + 80 % et explosif, tractions vague + explosives), ~30 % de séries en moins que la V1.
+        // Pas de développé poussé (impulsion des jambes) : militaire strict partout. Isométriques pour tendons et préhension.
+        'v2_bench' => ['Couché · LOURD', [
+            ['horizontal_push', 'explosive', 3, 3, 3, 120, ['clap-push-up']],
+            ['horizontal_push', 'wave', 1, 5, 5, 300, $bench],
+            ['horizontal_push', 'backoff', 3, 5, 5, 180, ['@same']],
+            ['vertical_pull', 'max', 3, 3, 3, 180, ['chin-up', 'pull-up', 'inverted-row']],
+            ['biceps', null, 3, 5, 6, 120, ['barbell-curl', 'dumbbell-curl']],
+            ['shoulder_iso', null, 3, 12, 15, 60, ['face-pull', 'rear-delt-fly']],
+        ]],
+        // Militaire strict en premier, frais : rien qui fatigue épaules et triceps avant.
+        'v2_press' => ['Militaire · LOURD', [
+            ['vertical_push', 'wave', 1, 5, 5, 300, $press],
+            ['vertical_push', 'backoff', 3, 5, 5, 180, ['@same']],
+            ['triceps', 'max', 3, 3, 5, 180, ['dips']],
+            ['triceps', null, 2, 8, 10, 90, ['overhead-cable-extension', 'overhead-dumbbell-extension', 'diamond-push-up']],
+            ['shoulder_iso', null, 3, 10, 12, 60, ['lateral-raise', 'cable-lateral-raise']],
+            ['forearms', null, 2, 8, 12, 60, ['wrist-curl']],
+        ]],
+        'v2_back' => ['Dos · LOURD', [
+            ['vertical_pull', 'wave', 1, 5, 5, 300, ['pull-up', 'chin-up', 'inverted-row']],
+            ['vertical_pull', 'backoff', 3, 5, 5, 180, ['@same']],
+            ['horizontal_pull', 'max', 4, 3, 5, 180, $row],
+            ['biceps', null, 3, 6, 8, 90, ['incline-dumbbell-curl', 'dumbbell-curl']],
+            ['biceps', null, 3, 6, 8, 90, ['hammer-curl', 'dumbbell-curl']],
+            ['shoulder_iso', null, 2, 12, 15, 60, ['rear-delt-fly', 'face-pull']],
+            // Isométrique : secondes tenues menton au-dessus de la barre (tendons, haut de la traction).
+            ['forearms', null, 2, 5, 10, 90, ['pull-up-hold']],
+        ]],
+        // Deuxième exposition au couché : lourd à 80 % (sans aller au maximum) et couché avec pause à 70 %.
+        'v2_bench_b' => ['Couché · 80 % + pause', [
+            ['horizontal_push', 'heavy', 3, 3, 3, 180, $bench],
+            ['horizontal_push', 'pause', 2, 5, 5, 150, ['@same']],
+            ['triceps', null, 3, 5, 5, 150, ['close-grip-bench-press', 'dips', 'diamond-push-up']],
+            ['triceps', null, 2, 8, 10, 90, ['triceps-pushdown', 'bench-dips']],
+            ['shoulder_iso', null, 2, 12, 15, 60, ['cable-lateral-raise', 'lateral-raise']],
+            ['forearms', null, 2, 8, 12, 60, ['wrist-extension']],
+        ]],
+        'v2_press_b' => ['Épaules · 80 % + EXPLOSIF', [
+            ['vertical_push', 'heavy', 2, 3, 3, 180, $press],
+            ['vertical_push', 'speed', 4, 2, 2, 120, ['@same']],
+            ['shoulder_iso', null, 3, 12, 15, 60, ['face-pull', 'rear-delt-fly']],
+            ['triceps', null, 3, 6, 8, 90, ['skull-crusher', 'overhead-dumbbell-extension', 'diamond-push-up']],
+        ]],
+        'v2_explosive' => ['EXPLOSIF + bras', [
+            ['horizontal_push', 'speed', 5, 3, 3, 120, ['bench-press', 'dumbbell-bench-press', 'clap-push-up']],
+            ['vertical_pull', 'explosive', 3, 3, 3, 120, ['pull-up', 'chin-up']],
+            ['horizontal_pull', null, 3, 6, 6, 120, ['chest-supported-row', 'dumbbell-row', 'inverted-row']],
+            ['biceps', null, 2, 8, 10, 60, ['concentration-curl', 'dumbbell-curl']],
+            ['triceps', null, 2, 8, 10, 90, ['overhead-dumbbell-extension', 'skull-crusher', 'diamond-push-up']],
+            ['shoulder_iso', null, 2, 10, 12, 60, ['lateral-raise', 'cable-lateral-raise']],
+        ]],
+        // Récupération active : 10 séries faciles, aucune à l'échec.
+        'v2_recovery' => ['Tendons & préhension · RÉCUP', [
+            ['shoulder_iso', null, 2, 15, 15, 60, ['face-pull', 'rear-delt-fly']],
+            ['shoulder_iso', null, 2, 15, 15, 60, ['rear-delt-fly', 'lateral-raise']],
+            ['forearms', null, 2, 10, 10, 60, ['wrist-curl']],
+            ['forearms', null, 2, 10, 10, 60, ['wrist-extension']],
+            // Suspension active : secondes tenues à la barre.
+            ['forearms', null, 2, 20, 40, 90, ['dead-hang', 'farmer-walk']],
+        ]],
         // Au poids du corps, ni poulie ni haltère : tirage léger, triceps et gainage.
         'recovery_bw' => ['Tirage léger & gainage · RÉCUP', [
             ['horizontal_pull', null, 3, 8, 12, 90, ['inverted-row']],
@@ -205,5 +267,9 @@ return [
         5 => ['wave_bench', 'wave_press', 'wave_volume', 'wave_speed_press', 'wave_speed_bench'],
         6 => ['bench', 'press', 'upper_speed', 'bench_b', 'shoulders_speed', 'upper_speed'],
         7 => ['w7_bench', 'w7_press', 'w7_back', 'w7_volume', 'wave_speed_press', 'w7_speed_bench', 'recovery'],
+    ],
+    // Programme en version 2 (params.version = 2) : 7 jours sans jambes, mouvements prioritaires deux fois par rotation.
+    'weeks_upper_v2' => [
+        7 => ['v2_bench', 'v2_press', 'v2_back', 'v2_bench_b', 'v2_press_b', 'v2_explosive', 'v2_recovery'],
     ],
 ];

@@ -165,7 +165,7 @@ final class LoadPrescriber
             return $this->waveLoad($user, $exercise, $intent, $on ?? GameDay::today());
         }
         $load = $this->basePrescription($user, $exercise, $intent, $repsMax);
-        if ($load === null || $intent !== 'max' || ! Cycle::isDeload($user, $on ?? GameDay::today())) {
+        if ($load === null || ! in_array($intent, ['max', 'heavy'], true) || ! Cycle::isDeload($user, $on ?? GameDay::today())) {
             return $load;
         }
 
@@ -370,6 +370,11 @@ final class LoadPrescriber
     /** Pas d'une hausse de charge sur un poly-articulaire : 5 kg pour les jambes, 2,5 kg pour le haut. */
     private function step(Exercise $exercise): float
     {
+        $custom = config('training.increments.'.$exercise->slug);
+        if ($custom !== null) {
+            return (float) $custom;
+        }
+
         return $this->isLowerBody($exercise->slots ?? []) ? 5.0 : 2.5;
     }
 
@@ -410,8 +415,8 @@ final class LoadPrescriber
     {
         $pct = $intent === 'max' ? $this->maxPct($repsMax) : \App\Game\Intent::META[$intent]['pct'];
 
-        // Volume : même base que la vague, sans les séries trop longues qui gonflent le max.
-        $best = $intent === 'volume' ? $this->waveBase($user, $exercise) : $this->bestE1rm($user, $exercise, $repsMax);
+        // Volume, 80 % et pause : même 1RM de référence que la vague, sans les séries trop longues qui gonflent le max.
+        $best = in_array($intent, ['volume', 'heavy', 'pause'], true) ? $this->waveBase($user, $exercise) : $this->bestE1rm($user, $exercise, $repsMax);
         if ($best === null) {
             return null;
         }
@@ -432,7 +437,7 @@ final class LoadPrescriber
         if ($exercise->is_bodyweight) {
             return $user->weight_kg ? $this->clampAdded(StrengthMath::addedLoadAt($value, (float) $user->weight_kg)) : null;
         }
-        $rounded = in_array($intent, ['max', 'top'], true) ? floor($value / 2.5) * 2.5 : round($value / 2.5) * 2.5;
+        $rounded = in_array($intent, ['max', 'top', 'heavy'], true) ? floor($value / 2.5) * 2.5 : round($value / 2.5) * 2.5;
 
         return max(2.5, $rounded);
     }
@@ -620,7 +625,8 @@ final class LoadPrescriber
                 $load->fail_streak += 1;
                 if ($load->fail_streak >= 2) {
                     $step = $small ? 1.0 : 2.5;
-                    $target = round($load->target_kg * 0.9 / $step) * $step;
+                    // Échecs répétés sur des séances comparables : −5 % (réglable), pas une chute brutale.
+                    $target = round($load->target_kg * (float) config('training.repeated_failure_ratio', 0.95) / $step) * $step;
                     if ($kept->isEmpty()) {
                         $target = min($target, floor($sets->max('weight_kg') / $step) * $step);
                     }
@@ -635,7 +641,7 @@ final class LoadPrescriber
                 // Ressenti : une série « limite » garde la charge, tout « facile » double la hausse.
                 $load->fail_streak = 0;
                 if (! $kept->contains('effort', Effort::LIMIT)) {
-                    $step = $small ? 1.0 : (in_array($line->slot, self::LOWER_BODY_SLOTS, true) ? 5.0 : 2.5);
+                    $step = (float) (config('training.increments.'.$line->exercise->slug) ?? ($small ? 1.0 : (in_array($line->slot, self::LOWER_BODY_SLOTS, true) ? 5.0 : 2.5)));
                     $load->target_kg += $kept->every(fn (WorkoutSet $s) => $s->effort === Effort::EASY) ? 2 * $step : $step;
                     $notes[] = \App\Support\SystemMessage::loadUp($line->exercise->name, $load->target_kg);
                 }

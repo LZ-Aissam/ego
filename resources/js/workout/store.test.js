@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
     addExercise, addRest, adjustDraft, allTargetsDone, closeStale, createStore, finishWorkout, goTo, hasSets,
-    effortPending, isResting, logSet, skipExercise, newWorkout, rateLastSet, removeLastSet, restProgress, skipRest, toNumber, toPayload, uuid,
+    effortFromRir, effortPending, isResting, rateSpeed, speedPending, logSet, skipExercise, newWorkout, rateLastSet, removeLastSet, restProgress, skipRest, toNumber, toPayload, uuid,
 } from './store';
 
 function memoryStorage() {
@@ -411,5 +411,35 @@ describe('passer un exercice', () => {
         const s = addExercise(newWorkout('id', 't'), { ...bench, resume: true }, { restSeconds: 90, target });
 
         expect(s.exercises[0].resume).toBe(true);
+    });
+});
+
+describe('V2 : RIR et qualité de vitesse', () => {
+    const heavy = (intent) => {
+        const s = newWorkout('id', new Date(0).toISOString());
+        addExercise(s, { id: 1, name: 'Couché', intent }, { restSeconds: 60, prescribedKg: 60, target: { sets: 3, repsMin: 3, repsMax: 3 } });
+        logSet(s, 0);
+        return s;
+    };
+
+    it('le RIR fixe aussi l\'ancien ressenti et part au serveur', () => {
+        const s = heavy('heavy');
+        expect(effortPending(s)).toBe(true);
+        rateLastSet(s, 2);
+        expect(s.exercises[0].sets[0]).toMatchObject({ rir: 2, effort: 'hard' });
+        expect(toPayload(s, 'f').sets[0]).toMatchObject({ rir: 2, effort: 'hard' });
+        expect(effortFromRir(0)).toBe('limit');
+        expect(effortFromRir(4)).toBe('easy');
+    });
+
+    it('une série explosive demande sa vitesse, pas son RIR', () => {
+        const s = heavy('explosive');
+        expect(effortPending(s)).toBe(false);
+        expect(speedPending(s)).toBe(true);
+        rateSpeed(s, 'slowing');
+        expect(speedPending(s)).toBe(false);
+        expect(toPayload(s, 'f').sets[0].speed).toBe('slowing');
+        rateSpeed(s, '1.2 m/s');
+        expect(s.exercises[0].sets[0].speed).toBe('slowing');
     });
 });

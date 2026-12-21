@@ -97,4 +97,7 @@ return [
     ['overhead-cable-extension', 'Extension triceps à la poulie au-dessus de la tête', ['triceps'], ['gym'], 'isolation', ['triceps'], 0.15],
     // Grip lourd : haltères très lourds portés en marchant, mesurés en secondes
     ['farmer-walk', 'Marche du fermier (secondes)', ['avant-bras', 'trapèzes'], ['gym', 'dumbbells'], 'isolation', ['forearms'], 0.3],
+    // Isométriques (tendons, préhension) : les « répétitions » sont des secondes tenues
+    ['dead-hang', 'Suspension à la barre (secondes)', ['avant-bras', 'dos'], ['gym', 'bodyweight'], 'isolation', ['forearms'], null],
+    ['pull-up-hold', 'Maintien menton au-dessus de la barre (secondes)', ['dos', 'biceps'], ['gym', 'bodyweight'], 'isolation', ['forearms'], null],
 ];
