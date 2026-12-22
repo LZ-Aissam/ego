@@ -21,13 +21,13 @@ jobs:
           node-version: 22
       - run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
       - run: npm ci && npm run build
-      - name: Comparer les tailles (app, config, routes, vues, vendor/composer, build)
+      - name: Comparer les tailles des 243 fichiers renvoyés
         env:
           P: ${{ secrets.FTP_PASSWORD }}
         run: |
           U="ftp://if0_43063367:$P@ftpupload.net/htdocs"
           ko=0; n=0
-          for f in $(find app bootstrap config routes resources/views database vendor/composer public/build -type f ! -name '.gitignore' | sort); do
+          for f in $(cat .github/liste243.txt); do
             n=$((n+1))
             attendu=$(stat -c %s "$f")
             recu=$(curl -sI --retry 3 "$U/$f" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-length"{print $2}')
