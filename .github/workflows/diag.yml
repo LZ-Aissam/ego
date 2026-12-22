@@ -37,3 +37,5 @@ jobs:
             if [ "$recu" != "$attendu" ]; then echo "KO : $f (serveur ${recu:-absent} / attendu $attendu)"; ko=$((ko+1)); fi
           done
           echo "== $n fichiers vérifiés, $ko différents"
+          curl -s "$U/storage/logs/laravel.log" -o l.log || true
+          echo "== journal"; grep -E "^\[20" l.log | tail -6 | cut -c1-500
