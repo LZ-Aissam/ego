@@ -1,14 +1,13 @@
-name: Réparation prod (fichiers vides)
+name: Vérification prod (tailles des fichiers)
 on:
   push:
     branches: [diag-prod]
 jobs:
-  repair:
+  verify:
     runs-on: ubuntu-latest
-    env:
-      APP_URL: https://ego.freedev.app
     steps:
-      # Même construction que le déploiement (code de master), puis renvoi des seuls fichiers restés vides sur le serveur.
+      # Même construction que le déploiement (code de master), puis comparaison de la taille de chaque fichier
+      # avec celle du serveur (curl -I en FTP donne Content-Length), sans rien écrire sur le serveur.
       - uses: actions/checkout@v4
         with:
           ref: master
@@ -22,38 +21,16 @@ jobs:
           node-version: 22
       - run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
       - run: npm ci && npm run build
-      - run: sudo apt-get install -y lftp >/dev/null
-      - name: Renvoyer les fichiers vides
+      - name: Comparer les tailles (app, config, routes, vues, vendor/composer, build)
         env:
           P: ${{ secrets.FTP_PASSWORD }}
         run: |
-          DIRS="app bootstrap config routes resources database public vendor lang"
-          lister() {
-            lftp -u "if0_43063367,$P" ftpupload.net -e "set ftp:list-options -a; set net:timeout 30; set net:max-retries 5; cd htdocs; find -l $DIRS > /tmp/serveur.txt; bye" 2>/dev/null || true
-            awk '{print $3"\t"$NF}' /tmp/serveur.txt | sed 's#\t\./#\t#' | sort -k2 > /tmp/s.tsv
-            find $DIRS -type f ! -name '.gitignore' -printf '%s\t%p\n' 2>/dev/null | sort -k2 > /tmp/l.tsv
-            join -t $'\t' -1 2 -2 2 /tmp/s.tsv /tmp/l.tsv | awk -F'\t' '$2==0 && $3>0 {print $1}' > /tmp/vides.txt
-            join -t $'\t' -1 2 -2 2 -v 2 /tmp/s.tsv /tmp/l.tsv | cut -f1 >> /tmp/vides.txt
-          }
-          lister
-          echo "== fichiers vides ou absents : $(wc -l < /tmp/vides.txt)"; cat /tmp/vides.txt
-          test -s /tmp/vides.txt || exit 0
-          { echo "set net:timeout 30; set net:max-retries 5; set ftp:passive-mode on"; echo "open -u if0_43063367,$P ftpupload.net"; while read -r f; do echo "mkdir -p -f htdocs/$(dirname "$f")"; echo "put -O htdocs/$(dirname "$f") $f"; done < /tmp/vides.txt; echo bye; } > /tmp/envoi.lftp
-          lftp -f /tmp/envoi.lftp
-          # Vérification fichier par fichier (taille serveur = taille attendue), sans relister tout le serveur.
-          { echo "set net:timeout 30; set net:max-retries 5"; echo "open -u if0_43063367,$P ftpupload.net"; while read -r f; do echo "cls -l --size htdocs/$f"; done < /tmp/vides.txt; echo bye; } > /tmp/verif.lftp
-          lftp -f /tmp/verif.lftp > /tmp/verif.txt 2>&1 || true
-          rm -f /tmp/envoi.lftp /tmp/verif.lftp
-          ko=0
-          while read -r f; do
+          U="ftp://if0_43063367:$P@ftpupload.net/htdocs"
+          ko=0; n=0
+          for f in $(find app bootstrap config routes resources/views database vendor/composer public/build -type f ! -name '.gitignore' | sort); do
+            n=$((n+1))
             attendu=$(stat -c %s "$f")
-            recu=$(grep -F " htdocs/$f" /tmp/verif.txt | awk '{print $1}' | head -1)
-            if [ "$recu" != "$attendu" ]; then echo "ENCORE KO : $f (serveur ${recu:-absent} / attendu $attendu)"; ko=$((ko+1)); fi
-          done < /tmp/vides.txt
-          echo "== encore KO après renvoi : $ko"; head -20 /tmp/verif.txt
-          test "$ko" -eq 0
-      - run: npm install --prefix .github/scripts --no-save --no-package-lock puppeteer@23.11.1
-      - name: Mise à jour de la base
-        env:
-          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
-        run: node .github/scripts/maj.mjs
+            recu=$(curl -sI --retry 3 "$U/$f" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-length"{print $2}')
+            if [ "$recu" != "$attendu" ]; then echo "KO : $f (serveur ${recu:-absent} / attendu $attendu)"; ko=$((ko+1)); fi
+          done
+          echo "== $n fichiers vérifiés, $ko différents"
