@@ -11,6 +11,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: master
+      - uses: actions/checkout@v4
+        with:
+          path: diag
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -27,7 +30,7 @@ jobs:
         run: |
           U="ftp://if0_43063367:$P@ftpupload.net/htdocs"
           ko=0; n=0
-          for f in $(cat .github/liste243.txt); do
+          for f in $(cat diag/.github/liste243.txt); do
             n=$((n+1))
             attendu=$(stat -c %s "$f")
             recu=$(curl -sI --retry 3 "$U/$f" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-length"{print $2}')
