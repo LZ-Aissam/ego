@@ -119,6 +119,32 @@ jobs:
             .env.example
             phpunit.xml
 
+      # InfinityFree laisse parfois des fichiers vides (0 octet) alors que l'envoi se dit réussi : erreur 500 sur tout
+      # le site (installed.php, ClassLoader.php…). Taille de chaque fichier du code comparée au serveur, renvoi des
+      # fichiers différents (jusqu'à 3 essais), échec si un fichier reste faux.
+      - name: Vérifier et réparer les fichiers envoyés
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          U="ftp://$ACCOUNT:$FTP_PASSWORD@$FTP_SERVER/htdocs"
+          files=$(find app bootstrap config routes resources/views database lang vendor/composer public/build public/index.php public/.htaccess .htaccess -type f ! -name '.gitignore' 2>/dev/null | sort || true)
+          faux() { for f in $files; do
+            recu=$(curl -sI --retry 3 "$U/$f" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-length"{print $2}')
+            [ "$recu" = "$(stat -c %s "$f")" ] || echo "$f"
+          done; }
+          ko=$(faux)
+          for essai in 1 2 3; do
+            [ -z "$ko" ] && break
+            echo "== essai $essai, fichiers à renvoyer :"; echo "$ko"
+            for f in $ko; do curl -s --retry 3 --ftp-create-dirs -T "$f" "$U/$f" || true; done
+            ko=$(for f in $ko; do
+              recu=$(curl -sI --retry 3 "$U/$f" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-length"{print $2}')
+              [ "$recu" = "$(stat -c %s "$f")" ] || echo "$f"
+            done)
+          done
+          if [ -n "$ko" ]; then echo "Fichiers encore faux sur le serveur :"; echo "$ko"; exit 1; fi
+          echo "== $(echo "$files" | wc -l) fichiers vérifiés, tous identiques"
+
       # Base à jour (migrations + catalogue d'exercices) sans passer par /systeme/maj à la main.
       # Puppeteer installé à part, à côté du script : pas de « npm install --no-save » à la racine (voir backup.yml).
       - run: npm install --prefix .github/scripts --no-save --no-package-lock puppeteer@23.11.1
