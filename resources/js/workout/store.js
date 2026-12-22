@@ -236,7 +236,7 @@ export function hasSets(state) {
 }
 
 // Intentions lourdes allégées un jour « fatigué » : la base de la séance, pas les accessoires.
-export const HEAVY_INTENTS = ['wave', 'backoff', 'top', 'max', 'volume', 'heavy', 'pause'];
+export const HEAVY_INTENTS = ['wave', 'backoff', 'top', 'max', 'volume', 'heavy', 'pause', 'eccentric'];
 export const LOW_READINESS_FACTOR = 0.95;
 
 /**

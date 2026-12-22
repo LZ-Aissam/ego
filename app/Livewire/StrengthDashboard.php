@@ -104,7 +104,7 @@ class StrengthDashboard extends Component
     private function plannedByCategory($lines): array
     {
         $category = fn (?string $intent) => match ($intent) {
-            'wave', 'backoff', 'top', 'max', 'heavy', 'pause', 'volume' => 'Force',
+            'wave', 'backoff', 'top', 'max', 'heavy', 'pause', 'eccentric', 'volume' => 'Force',
             'speed' => 'Vitesse',
             'explosive' => 'Explosivité',
             default => 'Accessoires & récupération',

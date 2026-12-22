@@ -429,7 +429,7 @@ final class LoadPrescriber
         $pct = $intent === 'max' ? $this->maxPct($repsMax) : \App\Game\Intent::META[$intent]['pct'];
 
         // Volume, 80 % et pause : même 1RM de référence que la vague, sans les séries trop longues qui gonflent le max.
-        $best = in_array($intent, ['volume', 'heavy', 'pause'], true) ? $this->waveBase($user, $exercise) : $this->bestE1rm($user, $exercise, $repsMax);
+        $best = in_array($intent, ['volume', 'heavy', 'pause', 'eccentric'], true) ? $this->waveBase($user, $exercise) : $this->bestE1rm($user, $exercise, $repsMax);
         if ($best === null) {
             return null;
         }

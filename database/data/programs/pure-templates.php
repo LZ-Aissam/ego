@@ -224,13 +224,15 @@ return [
             ['vertical_push', 'heavy', 2, 3, 3, 180, $press],
             ['vertical_push', 'speed', 4, 2, 2, 120, ['@same']],
             ['shoulder_iso', null, 3, 12, 15, 60, ['face-pull', 'rear-delt-fly']],
-            ['triceps', null, 3, 6, 8, 90, ['skull-crusher', 'overhead-dumbbell-extension', 'diamond-push-up']],
+            // Tendons du coude et de l'épaule : dips à descente lente (à la place des barres au front, dures pour le coude).
+            ['triceps', 'eccentric', 3, 3, 5, 150, ['dips', 'close-grip-bench-press', 'diamond-push-up']],
         ]],
         'v2_explosive' => ['EXPLOSIF + bras', [
             ['horizontal_push', 'speed', 5, 3, 3, 120, ['bench-press', 'dumbbell-bench-press', 'clap-push-up']],
             ['vertical_pull', 'explosive', 3, 3, 3, 120, ['pull-up', 'chin-up']],
             ['horizontal_pull', null, 3, 6, 6, 120, ['chest-supported-row', 'dumbbell-row', 'inverted-row']],
-            ['biceps', null, 2, 8, 10, 60, ['concentration-curl', 'dumbbell-curl']],
+            // Tendons du coude (biceps) : tractions supination à descente lente, après l'explosif, à la place du curl concentré.
+            ['vertical_pull', 'eccentric', 2, 3, 5, 150, ['chin-up', 'pull-up', 'inverted-row']],
             ['triceps', null, 2, 8, 10, 90, ['overhead-dumbbell-extension', 'skull-crusher', 'diamond-push-up']],
             ['shoulder_iso', null, 2, 10, 12, 60, ['lateral-raise', 'cable-lateral-raise']],
         ]],
