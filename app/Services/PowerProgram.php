@@ -93,7 +93,7 @@ final class PowerProgram
                 'speed' => [...$item, 'intent' => 'explosive'],
                 // Vague, suite et volume se règlent en charge : au poids du corps, des séries en répétitions.
                 'wave' => [...$item, 'intent' => 'mass', 'reps_min' => 5, 'reps_max' => 8],
-                'backoff', 'volume', 'heavy', 'pause' => [...$item, 'intent' => 'mass'],
+                'backoff', 'volume', 'heavy', 'pause', 'eccentric' => [...$item, 'intent' => 'mass'],
                 default => $item,
             };
         }

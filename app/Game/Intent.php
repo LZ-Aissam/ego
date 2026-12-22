@@ -17,10 +17,12 @@ final class Intent
         // V2 : deuxième exposition lourde sans maximum, et couché avec pause (sur le 1RM estimé de référence).
         'heavy' => ['icon' => '🏋', 'label' => 'LOURD 80 %', 'pct' => 0.80, 'cue' => 'Lourd mais propre : chaque répétition rapide, garde 2 répétitions en réserve. Aucun maximum aujourd\'hui.'],
         'pause' => ['icon' => '⏸', 'label' => 'PAUSE', 'pct' => 0.70, 'cue' => 'Marque 1 seconde d\'arrêt immobile sur la poitrine à chaque répétition, puis pousse le plus vite possible.'],
+        // Tendons (coude, épaule) : descente lente, la phase qui les renforce le plus ; au poids du corps, sans lest.
+        'eccentric' => ['icon' => '🐢', 'label' => 'EXCENTRIQUE', 'pct' => 0.70, 'cue' => 'Descente lente et contrôlée en 4 à 5 secondes, puis remonte normalement. Garde 2 répétitions en réserve : c\'est la descente qui renforce les tendons du coude et de l\'épaule. Aucune douleur vive, sinon arrête.'],
         'mass' => ['icon' => '🧱', 'label' => 'MASSE', 'pct' => null, 'cue' => 'Contrôle la descente, tension continue.'],
     ];
 
-    public const KEYS = ['speed', 'max', 'explosive', 'top', 'wave', 'backoff', 'volume', 'heavy', 'pause', 'mass'];
+    public const KEYS = ['speed', 'max', 'explosive', 'top', 'wave', 'backoff', 'volume', 'heavy', 'pause', 'eccentric', 'mass'];
 
     public const ADVICE = 'Corps sec : vise 1,8 à 2 g de protéines par kg et un léger déficit si tu veux sécher.';
 
@@ -39,6 +41,7 @@ final class Intent
         'wave' => 'Semaine de récupération : 5 répétitions faciles, pas une de plus. Garde 3 à 4 répétitions en réserve, aucun record cette semaine.',
         'explosive' => 'Semaine de récupération : quelques répétitions vives et légères, arrête au moindre ralentissement. Rien de fatigant.',
         'speed' => 'Semaine de récupération : répétitions vives et légères, arrête au moindre ralentissement. Rien de fatigant.',
+        'eccentric' => 'Semaine de récupération : descente lente sans lest, quelques répétitions faciles, garde 3 à 4 répétitions en réserve.',
     ];
 
     /** Consigne d'une intention, version récupération en semaine allégée. */
